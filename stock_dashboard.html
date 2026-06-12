@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Market Prediction - Big Data Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background: #0d1117;
+    color: #c9d1d9;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;ero
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* ===== TOP TICKER BAR (matches screenshot 1) ===== */
+.ticker-bar {
+    background: #161b22;
+    border-bottom: 1px solid #30363d;
+    padding: 8px 0;
+    overflow: hidden;
+    white-space: nowrap;
+    position: relative;
+}
+.ticker-bar::before, .ticker-bar::after {
+    content: ''; position: absolute; top: 0; bottom: 0; width: 80px; z-index: 2; pointer-events: none;
+}
+.ticker-bar::before { left: 0; background: linear-gradient(90deg, #161b22, transparent); }
+.ticker-bar::after { right: 0; background: linear-gradient(270deg, #161b22, transparent); }
+.ticker-scroll {
+    display: inline-block;
+    animation: ticker 45s linear infinite;
+    padding-left: 100%;
+}
+@keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+}
+.ticker-item {
+    display: inline-block;
+    padding: 0 24px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+.ticker-item .sym { color: #58a6ff; margin-right: 6px; }
+.ticker-item .price { color: #c9d1d9; margin-right: 4px; }
+.ticker-item .chg-up { color: #3fb950; }
+.ticker-item .chg-down { color: #f85149; }
+.ticker-item .sep { color: #484f58; margin: 0 4px; }
+
+/* ===== NAVIGATION (matches screenshot 2) ===== */
+.navbar {
+    background: linear-gradient(180deg, #0d1b2a 0%, #0a0e1a 100%);
+    border-bottom: 1px solid #1f6feb40;
+    padding: 12px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+}
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #f0883e;
+    text-shadow: 0 0 20px #f0883e40;
+}
+.logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #f0883e, #d29922);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; color: #0d1117; font-weight: 900;
+}
+.nav-links {
+    display: flex; gap: 28px; align-items: center;
+}
+.nav-links a {
+    color: #8b949e;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.3s;
+    position: relative;
+}
+.nav-links a:hover, .nav-links a.active {
+    color: #f0883e;
+}
+.nav-links a.active::after {
+    content: ''; position: absolute; bottom: -14px; left: 0; right: 0;
+    height: 2px; background: #f0883e; border-radius: 1px;
+}
+.nav-right {
+    display: flex; gap: 16px; align-items: center;
+}
+.nav-btn {
+    background: transparent; border: 1px solid #30363d;
+    color: #8b949e; padding: 6px 14px; border-radius: 6px;
+    font-size: 0.85rem; cursor: pointer; transition: all 0.3s;
+}
+.nav-btn:hover { border-color: #f0883e; color: #f0883e; }
+.search-icon {
+    color: #8b949e; font-size: 1.1rem; cursor: pointer;
+}
+
+/* ===== HERO SECTION (matches screenshot 2) ===== */
+.hero {
+    position: relative;
+    height: 320px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    overflow: hidden;
+    background: linear-gradient(180deg, #0d1b2a 0%, #0a0e1a 60%, #0d1117 100%);
+}
+.hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: 
+        radial-gradient(ellipse at 20% 50%, #1f6feb15 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 30%, #f0883e10 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 80%, #23863615 0%, transparent 50%);
+    pointer-events: none;
+}
+.hero-bg-charts {
+    position: absolute; inset: 0;
+    opacity: 0.15;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300'%3E%3Cpath d='M0,250 Q100,200 200,220 T400,180 T600,200 T800,150 T1000,170 T1200,140' fill='none' stroke='%233fb950' stroke-width='2'/%3E%3Cpath d='M0,200 Q100,180 200,160 T400,140 T600,170 T800,120 T1000,150 T1200,100' fill='none' stroke='%23f0883e' stroke-width='2'/%3E%3Cpath d='M0,280 Q100,260 200,240 T400,260 T600,220 T800,240 T1000,200 T1200,230' fill='none' stroke='%2358a6ff' stroke-width='2'/%3E%3Ctext x='50' y='50' fill='%23ffffff' font-size='14' opacity='0.3'%3E+1.23%25%3C/text%3E%3Ctext x='250' y='80' fill='%23ffffff' font-size='14' opacity='0.3'%3E+2.45%25%3C/text%3E%3Ctext x='450' y='60' fill='%23ffffff' font-size='14' opacity='0.3'%3E-0.65%25%3C/text%3E%3Ctext x='650' y='90' fill='%23ffffff' font-size='14' opacity='0.3'%3E+1.85%25%3C/text%3E%3Ctext x='850' y='70' fill='%23ffffff' font-size='14' opacity='0.3'%3E+3.12%25%3C/text%3E%3Ctext x='1050' y='50' fill='%23ffffff' font-size='14' opacity='0.3'%3E+0.95%25%3C/text%3E%3C/svg%3E");
+    background-size: cover;
+    background-position: center;
+}
+.hero-content {
+    position: relative; z-index: 2; text-align: center;
+}
+.hero h1 {
+    font-size: 3.2rem;
+    font-weight: 900;
+    color: #ffffff;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    margin-bottom: 12px;
+    text-shadow: 0 0 40px #f0883e30, 0 4px 20px rgba(0,0,0,0.5);
+}
+.hero-subtitle {
+    font-size: 1.1rem;
+    color: #8b949e;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+.hero-stats {
+    position: absolute; bottom: 20px;
+    display: flex; gap: 40px;
+    z-index: 2;
+}
+.hero-stat {
+    text-align: center;
+}
+.hero-stat .val {
+    font-size: 1.6rem; font-weight: 800; color: #f0883e;
+}
+.hero-stat .label {
+    font-size: 0.7rem; color: #8b949e; text-transform: uppercase; letter-spacing: 1px;
+}
+
+/* ===== MAIN DASHBOARD (matches screenshot 1 layout) ===== */
+.dashboard {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 0;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+@media (max-width: 1200px) {
+    .dashboard { grid-template-columns: 1fr; }
+}
+
+/* ===== STOCK TABLE (Left Panel - matches screenshot 1) ===== */
+.table-panel {
+    background: #0d1117;
+    border-right: 1px solid #30363d;
+}
+.table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    border-bottom: 1px solid #21262d;
+}
+.table-header h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #f0f6fc;
+    display: flex; align-items: center; gap: 8px;
+}
+.table-header .badge {
+    background: #238636;
+    color: white;
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 700;
+}
+.table-controls {
+    display: flex; gap: 8px;
+}
+.table-controls input {
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 6px 12px;
+    color: #c9d1d9;
+    font-size: 0.8rem;
+    width: 180px;
+    outline: none;
+}
+.table-controls input:focus { border-color: #58a6ff; }
+.table-controls select {
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: #c9d1d9;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.stock-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+}
+.stock-table thead th {
+    position: sticky;
+    top: 0;
+    background: #161b22;
+    z-index: 10;
+    padding: 10px 8px;
+    text-align: left;
+    color: #8b949e;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid #30363d;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+.stock-table thead th:hover { color: #f0883e; }
+.stock-table tbody td {
+    padding: 10px 8px;
+    border-bottom: 1px solid #21262d;
+    vertical-align: middle;
+    transition: background 0.2s;
+}
+.stock-table tbody tr {
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.stock-table tbody tr:hover {
+    background: #161b22;
+}
+.stock-table tbody tr.selected {
+    background: #1f6feb15;
+    border-left: 3px solid #f0883e;
+}
+.stock-table tbody tr.selected td:first-child {
+    padding-left: 5px;
+}
+
+.sym-cell { font-weight: 700; font-size: 0.9rem; color: #f0f6fc; }
+.name-cell { color: #8b949e; font-size: 0.75rem; }
+.price-cell { font-weight: 700; font-size: 0.9rem; color: #f0f6fc; }
+.chg-up { color: #3fb950; font-weight: 600; }
+.chg-down { color: #f85149; font-weight: 600; }
+.pct-up { color: #3fb950; font-weight: 600; }
+.pct-down { color: #f85149; font-weight: 600; }
+.vol-cell { color: #8b949e; font-size: 0.8rem; }
+.rsi-cell { color: #58a6ff; font-weight: 600; }
+.signal-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.signal-buy { background: #23863620; color: #3fb950; border: 1px solid #23863640; }
+.signal-sell { background: #da363320; color: #f85149; border: 1px solid #da363340; }
+.signal-hold { background: #d2992220; color: #d29922; border: 1px solid #d2992240; }
+.conf-bar {
+    width: 40px; height: 4px;
+    background: #30363d;
+    border-radius: 2px;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 6px;
+}
+.conf-fill {
+    height: 100%; border-radius: 2px;
+    transition: width 0.5s;
+}
+
+/* ===== RIGHT PANEL (Chart + Details - matches screenshot 1) ===== */
+.right-panel {
+    background: #0d1117;
+    display: flex;
+    flex-direction: column;
+}
+.chart-section {
+    padding: 20px;
+    border-bottom: 1px solid #21262d;
+}
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.chart-header .stock-info h3 {
+    font-size: 1.1rem; color: #f0f6fc; font-weight: 700;
+}
+.chart-header .stock-info .sub {
+    font-size: 0.75rem; color: #8b949e;
+}
+.chart-header .price-big {
+    text-align: right;
+}
+.chart-header .price-big .price {
+    font-size: 1.6rem; font-weight: 800; color: #f0f6fc;
+}
+.chart-header .price-big .change {
+    font-size: 0.85rem; font-weight: 600;
+}
+.chart-tabs {
+    display: flex; gap: 4px; margin-bottom: 12px;
+}
+.chart-tab {
+    background: transparent; border: 1px solid #30363d;
+    color: #8b949e; padding: 4px 12px; border-radius: 4px;
+    font-size: 0.75rem; cursor: pointer; transition: all 0.3s;
+}
+.chart-tab:hover, .chart-tab.active {
+    background: #1f6feb; color: white; border-color: #1f6feb;
+}
+.chart-container {
+    height: 220px;
+    position: relative;
+}
+
+/* Details Grid */
+.details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: #21262d;
+}
+.detail-box {
+    background: #0d1117;
+    padding: 14px 16px;
+}
+.detail-box .label {
+    font-size: 0.7rem; color: #8b949e;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+.detail-box .value {
+    font-size: 1rem; font-weight: 700; color: #f0f6fc;
+}
+.detail-box .sub {
+    font-size: 0.7rem; color: #8b949e; margin-top: 2px;
+}
+
+/* Prediction Panel */
+.prediction-panel {
+    padding: 20px;
+    border-bottom: 1px solid #21262d;
+}
+.pred-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+}
+.pred-header h3 {
+    font-size: 0.9rem; color: #f0f6fc; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+}
+.ai-badge {
+    background: linear-gradient(135deg, #1f6feb, #8b5cf6);
+    color: white; font-size: 0.65rem; padding: 2px 8px;
+    border-radius: 10px; font-weight: 700; text-transform: uppercase;
+}
+.pred-main {
+    display: flex; justify-content: space-between; align-items: center;
+    background: linear-gradient(135deg, #161b22, #0d1b2a);
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+}
+.pred-signal {
+    font-size: 2rem; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 2px;
+}
+.pred-signal.buy { color: #3fb950; text-shadow: 0 0 20px #3fb95040; }
+.pred-signal.sell { color: #f85149; text-shadow: 0 0 20px #f8514940; }
+.pred-signal.hold { color: #d29922; text-shadow: 0 0 20px #d2992240; }
+.pred-conf {
+    text-align: right;
+}
+.pred-conf .label {
+    font-size: 0.7rem; color: #8b949e; text-transform: uppercase;
+}
+.pred-conf .value {
+    font-size: 2rem; font-weight: 800; color: #58a6ff;
+}
+.pred-reason {
+    font-size: 0.8rem; color: #8b949e; line-height: 1.5;
+    margin-bottom: 16px;
+}
+.pred-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+}
+.pred-box {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+}
+.pred-box .label {
+    font-size: 0.65rem; color: #8b949e; text-transform: uppercase;
+}
+.pred-box .value {
+    font-size: 1rem; font-weight: 700; margin-top: 4px;
+}
+.pred-box .value.up { color: #3fb950; }
+.pred-box .value.down { color: #f85149; }
+
+/* Heatmap Section */
+.heatmap-section {
+    padding: 20px;
+}
+.heatmap-section h3 {
+    font-size: 0.9rem; color: #f0f6fc; font-weight: 700;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+}
+.heatmap-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 3px;
+}
+.heatmap-cell {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    border: 1px solid transparent;
+}
+.heatmap-cell:hover {
+    transform: scale(1.08);
+    z-index: 5;
+    border-color: #f0f6fc;
+    box-shadow: 0 0 10px rgba(0,0,0,0.5);
+}
+.heatmap-cell .h-sym { font-weight: 700; font-size: 0.7rem; }
+.heatmap-cell .h-pct { font-size: 0.6rem; }
+
+/* Footer */
+.footer {
+    text-align: center; padding: 20px;
+    color: #484f58; font-size: 0.75rem;
+    border-top: 1px solid #21262d;
+    background: #0a0e1a;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #0d1117; }
+::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+.table-scroll { max-height: 600px; overflow-y: auto; }
+</style>
+</head>
+<body>
+
+<!-- Ticker Bar -->
+<div class="ticker-bar" id="tickerBar"></div>
+
+<!-- Navigation -->
+<nav class="navbar">
+    <div class="logo">
+        <div class="logo-icon">S</div>
+        <span>Stockzgenz</span>
+    </div>
+    <div class="nav-links">
+        <a href="#" class="active">Home</a>
+        <a href="#">Markets</a>
+        <a href="#">Predictions</a>
+        <a href="#">Portfolio</a>
+        <a href="#">About</a>
+    </div>
+    <div class="nav-right">
+        <button class="nav-btn">Login</button>
+        <button class="nav-btn" style="background:#f0883e;color:#0d1117;border:none;font-weight:700;">Register</button>
+        <span class="search-icon">🔍</span>
+    </div>
+</nav>
+
+<!-- Hero -->
+<div class="hero">
+    <div class="hero-bg-charts"></div>
+    <div class="hero-content">
+        <h1>STOCK MARKET TREND PREDICTION USING BIG DATA</h1>
+        <div class="hero-subtitle">WELCOME TO THE FUTURE OF INVESTING!</div>
+    </div>
+    <div class="hero-stats">
+        <div class="hero-stat">
+            <div class="val" id="heroStocks">24</div>
+            <div class="label">Companies</div>
+        </div>
+        <div class="hero-stat">
+            <div class="val" id="heroGainers" style="color:#3fb950;">12</div>
+            <div class="label">Gainers</div>
+        </div>
+        <div class="hero-stat">
+            <div class="val" id="heroLosers" style="color:#f85149;">12</div>
+            <div class="label">Losers</div>
+        </div>
+        <div class="hero-stat">
+            <div class="val" id="heroBuy" style="color:#58a6ff;">2</div>
+            <div class="label">Buy Signals</div>
+        </div>
+    </div>
+</div>
+
+<!-- Dashboard -->
+<div class="dashboard">
+    <!-- Left: Stock Table -->
+    <div class="table-panel">
+        <div class="table-header">
+            <h2>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f0883e" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                Market Watch
+                <span class="badge">LIVE</span>
+            </h2>
+            <div class="table-controls">
+                <input type="text" id="searchBox" placeholder="Search ticker...">
+                <select id="filterSelect">
+                    <option value="all">All Sectors</option>
+                    <option value="Technology">Technology</option>
+                    <option value="Financial">Financial</option>
+                    <option value="Healthcare">Healthcare</option>
+                    <option value="Consumer">Consumer</option>
+                </select>
+            </div>
+        </div>
+        <div class="table-scroll">
+            <table class="stock-table" id="stockTable">
+                <thead>
+                    <tr>
+                        <th onclick="sortTable('ticker')">Ticker ▼</th>
+                        <th onclick="sortTable('price')">Price</th>
+                        <th onclick="sortTable('change')">Change</th>
+                        <th onclick="sortTable('pct_change')">% Change</th>
+                        <th onclick="sortTable('volume')">Volume</th>
+                        <th onclick="sortTable('rsi')">RSI</th>
+                        <th onclick="sortTable('signal')">Signal</th>
+                        <th onclick="sortTable('confidence')">Confidence</th>
+                        <th onclick="sortTable('pred_change_5d')">5D Pred</th>
+                    </tr>
+                </thead>
+                <tbody id="stockTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Right: Chart + Details -->
+    <div class="right-panel">
+        <!-- Chart Section -->
+        <div class="chart-section">
+            <div class="chart-header">
+                <div class="stock-info">
+                    <h3 id="chartTicker">AAPL</h3>
+                    <div class="sub" id="chartName">Apple Inc.</div>
+                </div>
+                <div class="price-big">
+                    <div class="price" id="chartPrice">$291.75</div>
+                    <div class="change" id="chartChange">+0.06%</div>
+                </div>
+            </div>
+            <div class="chart-tabs">
+                <button class="chart-tab active" data-period="1M">1M</button>
+                <button class="chart-tab" data-period="3M">3M</button>
+                <button class="chart-tab" data-period="6M">6M</button>
+                <button class="chart-tab" data-period="1Y">1Y</button>
+            </div>
+            <div class="chart-container">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Details Grid -->
+        <div class="details-grid" id="detailsGrid"></div>
+
+        <!-- AI Prediction -->
+        <div class="prediction-panel">
+            <div class="pred-header">
+                <h3>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#58a6ff" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 16a1 1 0 1 1 1-1 1 1 0 0 1-1 1zm0-4a1 1 0 0 1-1-1V7a1 1 0 0 1 2 0v6a1 1 0 0 1-1 1z"/></svg>
+                    AI Prediction
+                    <span class="ai-badge">ML Powered</span>
+                </h3>
+            </div>
+            <div class="pred-main">
+                <div class="pred-signal buy" id="predSignal">BUY</div>
+                <div class="pred-conf">
+                    <div class="label">Confidence</div>
+                    <div class="value" id="predConfidence">72.1%</div>
+                </div>
+            </div>
+            <div class="pred-reason" id="predReason">
+                Strong upward trend detected. RSI at 45.2 indicates momentum. MACD showing bullish crossover.
+            </div>
+            <div class="pred-grid" id="predGrid"></div>
+        </div>
+
+        <!-- Heatmap -->
+        <div class="heatmap-section">
+            <h3>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f0883e" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                Market Heatmap
+            </h3>
+            <div class="heatmap-grid" id="heatmapGrid"></div>
+        </div>
+    </div>
+</div>
+
+<div class="footer">
+    Big Data Stock Market Prediction  2026  Powered by Yahoo Finance  ML Algorithms: Linear Regression, RSI, MACD, Bollinger Bands
+</div>
+
+<script>
+// Stock data
+const stockData = [{"ticker": "INTC", "name": "Intel Corp.", "sector": "Technology", "price": 16.5, "change": 0.58, "pct_change": 3.61, "open": 16.51, "high": 16.71, "low": 16.35, "prev_close": 15.92, "volume": 27773738, "avg_volume": 26917094, "rsi": 47.0, "sma20": 16.8, "sma50": 17.11, "macd": -0.253, "bb_upper": 17.48, "bb_lower": 16.12, "volatility": 27.32, "high_52w": 23.38, "low_52w": 15.83, "signal": "SELL", "confidence": 75.5, "pred_1d": 16.49, "pred_5d": 16.38, "pred_change_5d": -0.74}, {"ticker": "PYPL", "name": "PayPal Holdings", "sector": "Financial Services", "price": 80.6, "change": 2.31, "pct_change": 2.95, "open": 80.7, "high": 81.73, "low": 80.06, "prev_close": 78.3, "volume": 6703728, "avg_volume": 19933730, "rsi": 61.4, "sma20": 78.35, "sma50": 80.41, "macd": -0.302, "bb_upper": 80.4, "bb_lower": 76.31, "volatility": 22.2, "high_52w": 84.7, "low_52w": 69.05, "signal": "HOLD", "confidence": 50.0, "pred_1d": 77.14, "pred_5d": 76.53, "pred_change_5d": -5.06}, {"ticker": "NFLX", "name": "Netflix Inc.", "sector": "Communication Services", "price": 1167.36, "change": 18.99, "pct_change": 1.65, "open": 1177.23, "high": 1176.93, "low": 1151.87, "prev_close": 1148.37, "volume": 22984955, "avg_volume": 26031033, "rsi": 85.3, "sma20": 1080.86, "sma50": 996.61, "macd": 44.038, "bb_upper": 1170.49, "bb_lower": 991.24, "volatility": 16.71, "high_52w": 1176.93, "low_52w": 634.01, "signal": "HOLD", "confidence": 50.0, "pred_1d": 1159.72, "pred_5d": 1190.21, "pred_change_5d": 1.96}, {"ticker": "NKE", "name": "Nike Inc.", "sector": "Consumer Cyclical", "price": 93.92, "change": 1.34, "pct_change": 1.45, "open": 93.76, "high": 94.77, "low": 93.22, "prev_close": 92.57, "volume": 25568856, "avg_volume": 27034463, "rsi": 30.2, "sma20": 96.04, "sma50": 97.61, "macd": -1.285, "bb_upper": 100.57, "bb_lower": 91.51, "volatility": 17.52, "high_52w": 104.15, "low_52w": 76.69, "signal": "SELL", "confidence": 73.8, "pred_1d": 94.03, "pred_5d": 93.43, "pred_change_5d": -0.52}, {"ticker": "JNJ", "name": "Johnson & Johnson", "sector": "Healthcare", "price": 240.37, "change": 1.88, "pct_change": 0.79, "open": 238.85, "high": 240.99, "low": 239.53, "prev_close": 238.49, "volume": 273359, "avg_volume": 7530462, "rsi": 64.8, "sma20": 229.94, "sma50": 230.1, "macd": 2.06, "bb_upper": 239.66, "bb_lower": 220.22, "volatility": 19.29, "high_52w": 250.27, "low_52w": 145.41, "signal": "BUY", "confidence": 72.1, "pred_1d": 233.73, "pred_5d": 235.23, "pred_change_5d": -2.13}, {"ticker": "WMT", "name": "Walmart Inc.", "sector": "Consumer Defensive", "price": 172.22, "change": 1.29, "pct_change": 0.76, "open": 172.7, "high": 175.3, "low": 170.17, "prev_close": 170.92, "volume": 6912584, "avg_volume": 27915913, "rsi": 50.8, "sma20": 171.74, "sma50": 171.01, "macd": 0.129, "bb_upper": 173.99, "bb_lower": 169.49, "volatility": 13.14, "high_52w": 177.99, "low_52w": 149.39, "signal": "SELL", "confidence": 63.8, "pred_1d": 171.19, "pred_5d": 171.01, "pred_change_5d": -0.7}, {"ticker": "PFE", "name": "Pfizer Inc.", "sector": "Healthcare", "price": 22.87, "change": 0.14, "pct_change": 0.6, "open": 22.76, "high": 22.89, "low": 22.67, "prev_close": 22.74, "volume": 19140178, "avg_volume": 24880468, "rsi": 43.6, "sma20": 22.92, "sma50": 22.78, "macd": 0.001, "bb_upper": 23.42, "bb_lower": 22.42, "volatility": 13.73, "high_52w": 28.44, "low_52w": 21.84, "signal": "BUY", "confidence": 60.0, "pred_1d": 22.87, "pred_5d": 22.87, "pred_change_5d": -0.02}, {"ticker": "NVDA", "name": "NVIDIA Corp.", "sector": "Technology", "price": 201.6, "change": 1.18, "pct_change": 0.59, "open": 201.4, "high": 202.88, "low": 201.08, "prev_close": 200.42, "volume": 13568085, "avg_volume": 172163139, "rsi": 36.4, "sma20": 215.81, "sma50": 206.05, "macd": -0.92, "bb_upper": 233.14, "bb_lower": 198.47, "volatility": 46.12, "high_52w": 236.26, "low_52w": 140.66, "signal": "HOLD", "confidence": 50.0, "pred_1d": 214.73, "pred_5d": 215.03, "pred_change_5d": 6.66}, {"ticker": "JPM", "name": "JPMorgan Chase", "sector": "Financial Services", "price": 310.89, "change": 1.75, "pct_change": 0.57, "open": 312.56, "high": 312.13, "low": 308.88, "prev_close": 309.14, "volume": 377853, "avg_volume": 8349612, "rsi": 59.1, "sma20": 303.65, "sma50": 305.97, "macd": 1.765, "bb_upper": 315.26, "bb_lower": 292.05, "volatility": 21.01, "high_52w": 334.16, "low_52w": 257.7, "signal": "HOLD", "confidence": 50.0, "pred_1d": 304.68, "pred_5d": 304.64, "pred_change_5d": -2.01}, {"ticker": "XOM", "name": "Exxon Mobil", "sector": "Energy", "price": 152.77, "change": 0.84, "pct_change": 0.56, "open": 152.7, "high": 154.34, "low": 151.17, "prev_close": 151.92, "volume": 15651186, "avg_volume": 23100664, "rsi": 50.1, "sma20": 152.67, "sma50": 149.68, "macd": 0.865, "bb_upper": 154.35, "bb_lower": 151.0, "volatility": 6.99, "high_52w": 155.72, "low_52w": 109.21, "signal": "HOLD", "confidence": 50.0, "pred_1d": 154.78, "pred_5d": 155.7, "pred_change_5d": 1.92}, {"ticker": "CSCO", "name": "Cisco Systems", "sector": "Technology", "price": 48.51, "change": 0.22, "pct_change": 0.46, "open": 48.5, "high": 48.98, "low": 48.09, "prev_close": 48.28, "volume": 30782550, "avg_volume": 26838816, "rsi": 82.6, "sma20": 47.05, "sma50": 46.73, "macd": 0.623, "bb_upper": 49.56, "bb_lower": 44.54, "volatility": 9.56, "high_52w": 57.72, "low_52w": 44.35, "signal": "HOLD", "confidence": 50.0, "pred_1d": 48.14, "pred_5d": 48.49, "pred_change_5d": -0.04}, {"ticker": "TSLA", "name": "Tesla Inc.", "sector": "Consumer Cyclical", "price": 382.73, "change": 1.14, "pct_change": 0.3, "open": 388.25, "high": 388.39, "low": 380.67, "prev_close": 381.59, "volume": 4634182, "avg_volume": 44485459, "rsi": 37.2, "sma20": 416.77, "sma50": 397.47, "macd": -3.548, "bb_upper": 453.74, "bb_lower": 379.79, "volatility": 45.91, "high_52w": 498.83, "low_52w": 288.77, "signal": "SELL", "confidence": 60.0, "pred_1d": 414.63, "pred_5d": 414.52, "pred_change_5d": 8.31}, {"ticker": "IBM", "name": "IBM Corp.", "sector": "Technology", "price": 224.54, "change": 0.5, "pct_change": 0.22, "open": 224.6, "high": 226.35, "low": 222.67, "prev_close": 224.05, "volume": 20428903, "avg_volume": 28892381, "rsi": 36.3, "sma20": 226.35, "sma50": 226.66, "macd": -0.765, "bb_upper": 231.09, "bb_lower": 221.61, "volatility": 9.66, "high_52w": 240.96, "low_52w": 213.65, "signal": "HOLD", "confidence": 50.0, "pred_1d": 225.95, "pred_5d": 226.06, "pred_change_5d": 0.68}, {"ticker": "AAPL", "name": "Apple Inc.", "sector": "Technology", "price": 291.75, "change": 0.17, "pct_change": 0.06, "open": 293.72, "high": 293.79, "low": 290.38, "prev_close": 291.58, "volume": 2502441, "avg_volume": 48301367, "rsi": 37.1, "sma20": 304.04, "sma50": 284.57, "macd": 3.034, "bb_upper": 319.02, "bb_lower": 289.06, "volatility": 22.61, "high_52w": 317.4, "low_52w": 194.3, "signal": "HOLD", "confidence": 50.0, "pred_1d": 311.17, "pred_5d": 314.52, "pred_change_5d": 7.8}, {"ticker": "DIS", "name": "Walt Disney", "sector": "Communication Services", "price": 99.02, "change": -0.29, "pct_change": -0.29, "open": 98.96, "high": 100.16, "low": 98.33, "prev_close": 99.31, "volume": 46701479, "avg_volume": 28504765, "rsi": 48.0, "sma20": 98.59, "sma50": 94.94, "macd": 1.015, "bb_upper": 100.9, "bb_lower": 96.27, "volatility": 18.99, "high_52w": 106.03, "low_52w": 87.6, "signal": "HOLD", "confidence": 50.0, "pred_1d": 100.32, "pred_5d": 101.04, "pred_change_5d": 2.04}, {"ticker": "V", "name": "Visa Inc.", "sector": "Financial Services", "price": 321.89, "change": -1.07, "pct_change": -0.33, "open": 326.62, "high": 323.66, "low": 321.18, "prev_close": 322.96, "volume": 288890, "avg_volume": 7579724, "rsi": 40.3, "sma20": 324.64, "sma50": 318.27, "macd": 0.376, "bb_upper": 334.62, "bb_lower": 314.66, "volatility": 19.01, "high_52w": 372.57, "low_52w": 293.28, "signal": "SELL", "confidence": 61.1, "pred_1d": 322.55, "pred_5d": 322.14, "pred_change_5d": 0.08}, {"ticker": "AMZN", "name": "Amazon.com Inc.", "sector": "Consumer Cyclical", "price": 236.05, "change": -1.95, "pct_change": -0.82, "open": 237.93, "high": 238.47, "low": 235.51, "prev_close": 238.0, "volume": 3234515, "avg_volume": 38830150, "rsi": 21.8, "sma20": 258.41, "sma50": 254.1, "macd": -4.659, "bb_upper": 281.49, "bb_lower": 235.33, "volatility": 26.88, "high_52w": 278.56, "low_52w": 196.0, "signal": "HOLD", "confidence": 50.0, "pred_1d": 247.09, "pred_5d": 243.15, "pred_change_5d": 3.01}, {"ticker": "BA", "name": "Boeing Co.", "sector": "Industrials", "price": 161.79, "change": -1.45, "pct_change": -0.89, "open": 161.62, "high": 163.89, "low": 159.76, "prev_close": 163.24, "volume": 33035403, "avg_volume": 24468355, "rsi": 53.0, "sma20": 161.16, "sma50": 160.29, "macd": 0.502, "bb_upper": 166.14, "bb_lower": 156.19, "volatility": 19.45, "high_52w": 187.28, "low_52w": 140.83, "signal": "HOLD", "confidence": 50.0, "pred_1d": 160.57, "pred_5d": 160.31, "pred_change_5d": -0.92}, {"ticker": "AMD", "name": "AMD Inc.", "sector": "Technology", "price": 103.57, "change": -0.98, "pct_change": -0.94, "open": 102.43, "high": 104.76, "low": 102.49, "prev_close": 104.56, "volume": 16190124, "avg_volume": 26296488, "rsi": 39.6, "sma20": 108.79, "sma50": 100.89, "macd": 1.426, "bb_upper": 113.46, "bb_lower": 104.13, "volatility": 23.86, "high_52w": 159.78, "low_52w": 80.64, "signal": "HOLD", "confidence": 50.0, "pred_1d": 111.79, "pred_5d": 113.24, "pred_change_5d": 9.33}, {"ticker": "KO", "name": "Coca-Cola Co.", "sector": "Consumer Defensive", "price": 61.18, "change": -0.73, "pct_change": -1.18, "open": 61.23, "high": 61.56, "low": 60.41, "prev_close": 61.91, "volume": 12194608, "avg_volume": 25231997, "rsi": 57.2, "sma20": 61.36, "sma50": 60.35, "macd": 0.466, "bb_upper": 62.93, "bb_lower": 59.8, "volatility": 7.83, "high_52w": 64.62, "low_52w": 57.35, "signal": "HOLD", "confidence": 50.0, "pred_1d": 62.18, "pred_5d": 62.47, "pred_change_5d": 2.11}, {"ticker": "CRM", "name": "Salesforce Inc.", "sector": "Technology", "price": 333.25, "change": -4.72, "pct_change": -1.4, "open": 332.73, "high": 338.2, "low": 330.86, "prev_close": 337.97, "volume": 43428442, "avg_volume": 25753746, "rsi": 65.6, "sma20": 325.21, "sma50": 301.66, "macd": 9.981, "bb_upper": 342.32, "bb_lower": 308.11, "volatility": 16.37, "high_52w": 345.43, "low_52w": 219.82, "signal": "HOLD", "confidence": 50.0, "pred_1d": 343.31, "pred_5d": 350.76, "pred_change_5d": 5.26}, {"ticker": "META", "name": "Meta Platforms", "sector": "Technology", "price": 561.76, "change": -9.22, "pct_change": -1.61, "open": 565.57, "high": 567.99, "low": 561.04, "prev_close": 570.98, "volume": 1384078, "avg_volume": 16736483, "rsi": 35.9, "sma20": 606.45, "sma50": 621.94, "macd": -11.909, "bb_upper": 647.03, "bb_lower": 565.86, "volatility": 36.09, "high_52w": 794.38, "low_52w": 520.26, "signal": "SELL", "confidence": 63.9, "pred_1d": 596.73, "pred_5d": 593.97, "pred_change_5d": 5.73}, {"ticker": "MSFT", "name": "Microsoft Corp.", "sector": "Technology", "price": 389.19, "change": -8.17, "pct_change": -2.06, "open": 395.11, "high": 396.85, "low": 388.42, "prev_close": 397.36, "volume": 3735914, "avg_volume": 35311240, "rsi": 38.2, "sma20": 420.4, "sma50": 410.73, "macd": -2.355, "bb_upper": 453.54, "bb_lower": 387.27, "volatility": 37.73, "high_52w": 551.05, "low_52w": 355.51, "signal": "HOLD", "confidence": 50.0, "pred_1d": 420.93, "pred_5d": 421.84, "pred_change_5d": 8.39}, {"ticker": "GOOGL", "name": "Alphabet Inc.", "sector": "Technology", "price": 348.68, "change": -7.7, "pct_change": -2.16, "open": 355.92, "high": 357.42, "low": 348.51, "prev_close": 356.38, "volume": 4505746, "avg_volume": 30736482, "rsi": 26.2, "sma20": 377.85, "sma50": 360.63, "macd": -3.078, "bb_upper": 408.3, "bb_lower": 347.41, "volatility": 25.68, "high_52w": 408.37, "low_52w": 161.54, "signal": "HOLD", "confidence": 50.0, "pred_1d": 362.81, "pred_5d": 357.75, "pred_change_5d": 2.6}];
+const chartData = {"AAPL": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [268.98, 275.98, 275.4, 277.6, 274.37, 273.43, 275.25, 261.49, 255.54, 263.64, 264.11, 260.34, 264.34, 265.93, 271.89, 273.98, 272.7, 263.94, 264.48, 263.51, 262.28, 260.05, 257.22, 259.64, 260.59, 260.57, 255.52, 249.89, 252.59, 254.0, 249.71, 248.73, 247.76, 251.26, 251.41, 252.39, 252.66, 248.57, 246.4, 253.56, 255.39, 255.68, 258.62, 253.27, 258.66, 260.25, 260.24, 258.96, 258.59, 266.18, 263.16, 269.98, 272.8, 265.93, 272.92, 273.18, 270.81, 267.36, 270.46, 269.92, 271.1, 279.88, 276.58, 283.92, 287.25, 287.18, 293.05, 292.68, 294.8, 298.87, 298.21, 300.23, 297.84, 298.97, 302.25, 304.99, 308.82, 308.33, 310.85, 312.51, 312.06, 306.31, 315.2, 310.26, 311.23, 307.34, 301.54, 290.55, 291.58, 291.75], "volumes": [64394700, 90545700, 52977400, 50453400, 44623400, 34376900, 51931300, 81077200, 56290700, 58469100, 34203300, 30845300, 42070500, 37308200, 47014600, 33714300, 32345100, 72366500, 41827900, 38568900, 39803100, 49658600, 41120000, 38218500, 30590800, 26218900, 40794000, 36930000, 32074200, 32361600, 35757900, 34864100, 88331100, 40546100, 45152300, 28476700, 41796700, 47900000, 39446200, 49598100, 40059400, 31289400, 29329900, 62148000, 41032800, 28121600, 31291500, 36234700, 48370700, 49913500, 43323100, 61436200, 36590200, 50209800, 43249200, 33399600, 38157100, 41466800, 40018900, 30047900, 91848200, 79915400, 46668400, 49311700, 58336100, 45224300, 52692800, 42247300, 45748100, 52684300, 35324900, 54862800, 34483000, 42243600, 38229800, 42965100, 43670200, 48000500, 50430900, 48220400, 70026800, 48849900, 44534700, 50836700, 44869100, 65310500, 77949100, 70108800, 52608100, 2502441], "highs": [271.38, 278.43, 278.98, 280.39, 277.94, 275.12, 279.92, 275.47, 261.99, 266.04, 266.57, 264.24, 264.51, 269.18, 274.64, 274.69, 275.86, 272.56, 266.28, 265.32, 265.91, 261.32, 258.53, 260.91, 262.24, 261.89, 258.71, 256.09, 253.66, 254.9, 254.71, 251.6, 248.97, 254.37, 254.6, 254.77, 256.76, 255.25, 250.64, 255.24, 255.94, 255.89, 261.92, 255.96, 259.51, 260.88, 261.95, 259.94, 261.69, 266.31, 266.91, 272.05, 274.03, 272.55, 273.49, 275.52, 272.81, 268.11, 272.98, 270.79, 275.75, 286.96, 280.37, 284.31, 287.76, 291.86, 294.49, 293.88, 295.27, 300.92, 300.45, 303.2, 300.66, 300.51, 302.8, 305.54, 311.4, 311.82, 313.26, 312.8, 315.0, 310.94, 315.45, 316.94, 313.54, 315.17, 317.4, 300.75, 294.75, 293.79], "lows": [267.11, 271.79, 272.72, 276.42, 271.45, 272.69, 274.2, 259.94, 255.21, 255.3, 262.21, 259.81, 257.92, 263.14, 267.46, 270.8, 270.55, 262.65, 259.96, 259.89, 261.18, 257.01, 254.14, 253.45, 256.71, 259.31, 253.95, 249.29, 249.65, 251.95, 248.77, 247.07, 245.77, 250.05, 249.32, 251.37, 250.54, 247.84, 245.28, 246.87, 253.1, 250.42, 256.22, 245.47, 256.29, 255.83, 258.78, 256.42, 256.95, 257.57, 261.03, 266.47, 270.04, 265.16, 266.62, 271.4, 269.4, 264.83, 268.41, 266.79, 267.89, 278.11, 274.61, 276.25, 280.81, 285.52, 289.73, 290.23, 292.56, 293.5, 295.38, 296.52, 294.91, 296.35, 298.08, 300.4, 305.84, 307.67, 308.3, 309.57, 309.53, 305.02, 306.69, 308.85, 309.65, 307.15, 301.17, 287.78, 287.38, 290.38]}, "GOOGL": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [339.27, 332.61, 330.82, 322.44, 323.9, 318.17, 310.56, 308.6, 305.32, 301.63, 302.94, 302.46, 314.57, 311.09, 310.5, 312.49, 306.98, 311.35, 306.12, 303.19, 302.74, 300.49, 298.13, 306.18, 306.86, 308.52, 303.37, 302.1, 305.38, 310.73, 307.51, 306.95, 300.82, 301.88, 290.27, 290.76, 280.75, 274.18, 273.34, 287.39, 297.21, 295.59, 299.81, 305.28, 317.13, 318.3, 317.05, 321.12, 332.71, 336.92, 335.82, 341.48, 337.22, 332.09, 339.12, 338.69, 344.19, 350.13, 349.57, 349.73, 384.57, 385.46, 383.02, 388.2, 397.8, 397.75, 400.56, 388.41, 387.12, 402.38, 400.83, 396.54, 396.7, 387.43, 388.68, 387.43, 382.74, 388.65, 388.6, 389.9, 380.11, 376.15, 361.63, 358.78, 371.97, 368.31, 363.31, 364.26, 356.38, 348.68], "volumes": [36506700, 70618400, 88205800, 56380500, 39640100, 39170000, 45406400, 47761300, 38499700, 39247600, 28482100, 25834400, 53210800, 31423000, 25615600, 29963600, 36431200, 44640600, 34790200, 35497000, 29536200, 35752300, 25576900, 29312100, 23239700, 24125700, 24928300, 23693100, 23519700, 21955200, 20009800, 25075800, 44364100, 29326900, 36864300, 29460700, 39080600, 35890600, 35141200, 43875400, 37684500, 21666500, 16945500, 23205400, 33547100, 23739200, 19152600, 18866400, 27721400, 24918800, 20541500, 25581900, 18784200, 23123800, 20293000, 18650300, 26426100, 28576900, 27824100, 35376300, 72040000, 30105200, 26298600, 23878600, 31308500, 24433500, 21461800, 30753700, 26017500, 28144600, 21136700, 20309700, 26837200, 39545700, 31744400, 24852800, 20442100, 27747400, 23087300, 24357500, 44415800, 28672100, 50412300, 55441600, 44055500, 37471200, 27942500, 29535100, 32217000, 4505746], "highs": [348.55, 342.86, 332.26, 329.95, 327.27, 321.25, 320.64, 315.83, 308.23, 304.04, 304.98, 305.07, 316.09, 319.1, 311.86, 313.23, 312.73, 311.96, 308.09, 303.54, 305.07, 302.91, 300.14, 306.62, 309.33, 311.23, 308.76, 307.51, 306.31, 311.23, 312.28, 307.88, 305.82, 305.8, 299.74, 295.82, 287.78, 279.2, 276.92, 287.91, 300.34, 297.9, 300.44, 305.45, 321.89, 319.35, 321.64, 321.44, 333.09, 337.28, 339.68, 342.12, 341.2, 339.14, 339.62, 341.76, 345.06, 352.97, 352.21, 355.58, 385.61, 386.53, 387.15, 392.59, 399.61, 399.86, 401.76, 397.2, 388.29, 403.46, 402.69, 399.3, 408.37, 396.91, 393.62, 392.27, 388.51, 389.03, 393.64, 391.64, 385.01, 378.33, 373.32, 366.23, 373.03, 371.86, 366.2, 372.08, 368.56, 357.42], "lows": [337.03, 328.09, 306.06, 319.5, 316.85, 314.2, 309.26, 306.8, 303.32, 295.86, 300.86, 299.65, 303.5, 309.47, 305.53, 309.04, 301.96, 303.41, 300.91, 296.32, 300.36, 297.6, 294.8, 293.9, 305.39, 305.74, 300.85, 300.26, 302.84, 305.32, 306.75, 302.17, 298.09, 300.75, 290.16, 289.07, 278.33, 273.79, 271.95, 276.92, 290.24, 289.28, 295.0, 297.54, 314.83, 310.87, 316.13, 315.28, 323.56, 330.7, 334.32, 336.04, 336.41, 331.15, 334.97, 335.98, 335.19, 342.53, 345.91, 344.0, 365.6, 378.82, 379.56, 383.79, 392.53, 392.45, 396.12, 388.24, 382.54, 384.77, 395.6, 392.95, 394.29, 385.88, 382.67, 382.79, 381.54, 382.37, 385.67, 384.93, 378.23, 373.3, 358.23, 357.87, 358.0, 363.9, 360.53, 357.3, 355.2, 348.51]}, "MSFT": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [409.39, 412.35, 391.92, 399.36, 411.77, 411.44, 402.58, 400.06, 399.54, 395.1, 397.83, 397.6, 396.37, 383.64, 388.16, 399.73, 400.85, 391.89, 397.69, 403.06, 404.32, 409.79, 408.08, 408.53, 404.88, 404.0, 400.99, 394.7, 399.09, 398.55, 390.94, 388.18, 381.04, 382.17, 371.93, 370.24, 365.18, 356.0, 358.18, 369.37, 368.57, 372.65, 372.07, 371.49, 373.52, 372.26, 370.07, 383.54, 392.26, 410.33, 419.35, 421.88, 417.17, 423.24, 431.98, 414.85, 423.7, 423.9, 428.32, 423.54, 406.9, 413.54, 412.73, 410.49, 413.07, 419.86, 414.22, 411.77, 406.89, 404.33, 408.55, 421.01, 422.62, 416.52, 420.15, 419.09, 418.57, 416.03, 412.67, 426.99, 450.24, 460.52, 441.31, 427.34, 428.05, 416.67, 411.74, 403.41, 397.36, 389.19], "volumes": [61424100, 45012400, 66289200, 53515300, 45480500, 44857900, 42491000, 40802400, 34091600, 32078800, 23223400, 28234000, 34015200, 43238300, 33884700, 43625500, 34405900, 51367200, 35474900, 38199200, 35808000, 39001300, 31123900, 30131900, 31706400, 25512100, 27263900, 26848000, 27733700, 26228300, 25908500, 25138800, 50853200, 29680100, 42733600, 31181200, 36836600, 37883400, 44797000, 45244400, 29417200, 24099100, 16146600, 21443300, 33064800, 30435300, 28111100, 35745800, 37504500, 45063400, 41642400, 48568200, 27582200, 32048500, 29378200, 38308000, 27457400, 30867300, 30438100, 38288300, 70909400, 31372400, 28066500, 25700900, 30285900, 34942400, 33383800, 35657900, 38594200, 29667100, 27077500, 50771200, 32564100, 33018700, 27864000, 31393500, 22390300, 30398000, 28901500, 47250500, 79654400, 53628900, 37036800, 39037000, 26899500, 34782200, 32086700, 35317300, 32416800, 3735914], "highs": [420.18, 417.94, 406.49, 400.01, 413.05, 421.8, 414.61, 404.4, 403.74, 398.74, 400.78, 403.56, 399.26, 394.51, 388.52, 400.6, 406.61, 395.96, 400.32, 405.82, 410.14, 410.72, 412.16, 409.32, 409.31, 408.13, 405.24, 403.93, 399.76, 403.53, 397.14, 391.64, 386.16, 386.37, 381.64, 376.25, 373.91, 361.67, 364.57, 372.09, 373.18, 372.83, 372.92, 371.65, 384.17, 372.69, 374.83, 383.71, 393.84, 413.47, 419.91, 430.65, 422.42, 426.26, 432.76, 422.74, 424.03, 426.19, 428.99, 425.9, 413.52, 416.21, 419.87, 415.88, 417.52, 427.06, 417.73, 411.8, 414.6, 405.43, 410.95, 427.24, 424.2, 431.76, 421.19, 426.34, 424.4, 419.77, 415.94, 429.49, 450.33, 466.32, 453.5, 440.39, 436.15, 429.47, 417.16, 411.98, 405.04, 396.85], "lows": [406.75, 407.43, 390.58, 391.18, 399.09, 410.87, 399.23, 396.25, 396.29, 392.78, 394.56, 395.81, 394.31, 382.27, 380.89, 389.32, 397.88, 389.04, 389.79, 391.82, 399.44, 403.53, 407.63, 402.63, 402.06, 400.72, 400.84, 393.4, 393.94, 396.89, 390.15, 386.22, 379.3, 380.86, 371.05, 368.83, 364.4, 355.74, 355.51, 362.29, 367.4, 363.36, 368.7, 365.77, 370.61, 366.26, 369.23, 370.22, 385.68, 395.87, 411.25, 419.78, 415.4, 416.3, 422.75, 410.52, 414.9, 416.17, 420.99, 419.38, 397.15, 409.55, 409.91, 407.92, 404.23, 417.85, 413.11, 404.62, 405.76, 400.16, 400.01, 412.02, 414.71, 415.59, 410.41, 415.71, 416.33, 413.02, 409.58, 412.67, 432.36, 458.27, 440.43, 424.25, 426.41, 414.4, 408.56, 398.48, 397.16, 388.42]}, "AMZN": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [238.62, 232.99, 222.69, 210.32, 208.72, 206.96, 204.08, 199.6, 198.79, 201.15, 204.79, 204.86, 210.11, 205.27, 208.56, 210.64, 207.92, 210.0, 208.39, 208.73, 216.82, 218.94, 213.21, 213.49, 214.33, 212.65, 209.53, 207.67, 211.74, 215.2, 209.87, 208.76, 205.37, 210.14, 207.24, 211.71, 207.54, 199.34, 200.95, 208.27, 210.57, 209.77, 212.79, 213.77, 221.25, 233.65, 238.38, 239.89, 249.02, 248.5, 249.7, 250.56, 248.28, 249.91, 255.36, 255.08, 263.99, 261.12, 259.7, 263.04, 265.06, 268.26, 272.05, 273.55, 274.99, 271.17, 272.68, 268.99, 265.82, 270.13, 267.22, 264.14, 264.86, 259.34, 265.01, 268.46, 266.32, 265.29, 271.85, 274.0, 270.64, 261.26, 256.52, 250.02, 253.79, 246.03, 245.22, 244.19, 238.0, 236.05], "volumes": [53831300, 51299900, 103509200, 179210900, 91178400, 67175000, 65545500, 83975400, 66321600, 69879200, 51003300, 35669600, 65881600, 53581500, 41137200, 41346400, 47756800, 57422800, 46001000, 43184900, 54731100, 60943400, 51152700, 54642900, 35678800, 34199300, 44349500, 35662100, 42209300, 44969900, 37846600, 36440600, 63694600, 44277400, 35351400, 36388800, 46746000, 56009800, 46373800, 58470100, 45955400, 31453000, 25385500, 28154600, 51092700, 65964200, 56912800, 42166200, 72685000, 43045200, 41895700, 52029300, 39463100, 42922400, 36065100, 39091400, 53777400, 44906800, 42204400, 72367900, 100974900, 50825200, 49083700, 41908500, 44552000, 35892900, 34732700, 38176700, 36776200, 39670900, 31338400, 40770300, 33690800, 40340700, 34933200, 36591700, 27535500, 38028100, 40061900, 40630400, 54749600, 53604400, 41811000, 51394200, 35609800, 55607800, 33899500, 44425400, 38345800, 3234515], "highs": [246.35, 238.86, 226.31, 211.44, 212.81, 212.65, 208.57, 203.96, 201.16, 201.74, 206.86, 205.64, 211.17, 208.43, 210.36, 211.59, 211.05, 210.33, 209.73, 209.18, 217.54, 220.47, 217.32, 213.82, 215.65, 217.0, 211.71, 210.56, 212.72, 215.7, 215.14, 209.12, 207.54, 212.8, 209.35, 213.07, 212.89, 206.6, 203.8, 210.28, 213.58, 212.21, 212.95, 213.97, 226.1, 233.8, 240.43, 240.0, 252.18, 250.44, 250.0, 256.18, 250.18, 255.09, 255.94, 258.79, 264.5, 264.15, 261.03, 265.91, 273.88, 273.32, 276.1, 278.56, 277.8, 276.63, 274.0, 273.63, 267.65, 270.72, 270.78, 264.36, 268.85, 262.25, 265.58, 269.49, 269.79, 269.3, 272.41, 274.5, 274.75, 266.63, 261.2, 257.09, 255.83, 256.38, 249.42, 250.43, 244.07, 238.47], "lows": [235.45, 231.82, 220.38, 200.31, 203.35, 206.41, 202.49, 197.56, 197.28, 196.0, 201.51, 202.81, 203.75, 203.11, 203.25, 208.93, 205.35, 205.2, 203.46, 202.48, 210.15, 215.59, 212.53, 207.11, 212.43, 211.35, 208.15, 206.22, 207.45, 212.43, 208.83, 206.05, 204.32, 209.51, 206.64, 209.9, 207.12, 199.14, 199.98, 204.14, 208.19, 204.9, 209.59, 209.08, 219.62, 223.27, 235.21, 235.75, 241.78, 247.2, 244.2, 250.11, 245.37, 249.1, 250.33, 253.07, 257.69, 260.34, 256.63, 257.7, 256.16, 262.74, 268.8, 272.38, 272.21, 270.49, 269.95, 268.48, 262.63, 263.2, 266.63, 260.89, 262.53, 255.19, 259.53, 261.37, 266.24, 262.07, 265.7, 267.44, 269.64, 260.7, 254.37, 247.71, 251.75, 245.78, 243.36, 240.4, 237.45, 235.51]}, "TSLA": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [421.96, 406.01, 397.21, 411.11, 417.32, 425.21, 428.27, 417.07, 417.44, 410.63, 411.32, 411.71, 411.82, 399.83, 409.38, 417.4, 408.58, 402.51, 403.32, 392.43, 405.94, 405.55, 396.73, 398.68, 399.24, 407.82, 395.01, 391.2, 395.56, 399.27, 392.78, 380.3, 367.96, 380.85, 383.03, 385.95, 372.11, 361.83, 355.28, 371.75, 381.26, 360.59, 352.82, 346.65, 343.25, 345.62, 348.95, 352.42, 364.2, 391.95, 388.9, 400.62, 392.5, 386.42, 387.51, 373.72, 376.3, 378.67, 376.02, 372.8, 381.63, 390.82, 392.51, 389.37, 398.73, 411.79, 428.35, 445.0, 433.45, 445.27, 443.3, 422.24, 409.99, 404.11, 417.26, 417.85, 426.01, 433.59, 440.36, 442.1, 435.79, 415.88, 423.74, 423.7, 418.45, 391.0, 408.95, 396.68, 381.59, 382.73], "volumes": [56886500, 74606900, 72819800, 62677100, 54484300, 64450200, 57362000, 61933400, 51434100, 59678800, 45921400, 51019600, 57912200, 69680000, 58579500, 54809700, 53602500, 56890100, 55088300, 62617300, 68305500, 51925900, 64054600, 67018900, 59258700, 62559900, 60973800, 58504100, 58068300, 46890500, 50853100, 67078300, 78628600, 74606000, 60004900, 55157300, 55522900, 62065700, 67954400, 75534900, 58683800, 83031200, 77697600, 74515400, 78838600, 62164000, 51336000, 53617500, 59979600, 113810400, 63515100, 90640000, 64603900, 50530600, 62362800, 93969500, 62893300, 66735800, 50864400, 45384800, 51076000, 65338300, 48765100, 47780600, 53465400, 64294200, 65050000, 78376100, 60569300, 68283200, 46070400, 52688700, 52474200, 46500600, 45294700, 42636900, 46104700, 45658900, 44656500, 32435000, 45176800, 44937900, 37596000, 44500700, 35323300, 63420200, 50328800, 59940200, 49330500, 4634182], "highs": [428.56, 423.9, 402.1, 414.55, 421.25, 427.25, 436.35, 436.23, 424.06, 413.72, 416.9, 415.25, 414.7, 407.7, 410.82, 420.34, 416.81, 407.12, 404.54, 396.34, 408.33, 408.62, 402.35, 401.59, 406.59, 416.38, 406.5, 400.2, 403.73, 400.12, 403.07, 387.27, 379.89, 385.33, 387.48, 396.23, 384.44, 369.86, 367.29, 373.33, 383.14, 370.28, 367.72, 348.02, 364.5, 348.88, 350.36, 356.35, 367.63, 394.65, 394.06, 409.28, 406.8, 393.95, 393.01, 386.0, 382.76, 380.78, 382.29, 376.4, 384.75, 397.82, 394.64, 402.12, 401.68, 415.83, 431.2, 449.16, 447.8, 453.4, 451.98, 434.66, 421.13, 405.63, 417.46, 426.95, 431.51, 435.2, 445.6, 443.96, 441.07, 429.6, 424.42, 433.6, 426.35, 424.68, 412.94, 418.5, 397.09, 388.39], "lows": [413.69, 399.18, 387.53, 397.75, 407.29, 417.0, 420.03, 414.0, 410.88, 400.51, 409.58, 404.11, 405.5, 394.04, 397.64, 412.15, 403.66, 398.11, 388.25, 385.39, 394.58, 399.42, 394.21, 381.4, 398.19, 402.15, 394.65, 389.95, 394.42, 393.0, 392.31, 378.73, 364.46, 372.73, 376.31, 385.01, 371.87, 359.47, 352.14, 361.0, 374.08, 359.03, 346.64, 337.24, 339.67, 337.25, 342.74, 348.57, 354.77, 362.5, 381.8, 391.65, 388.33, 385.22, 385.3, 368.39, 370.73, 364.02, 372.54, 370.04, 368.17, 378.8, 384.8, 389.0, 384.02, 402.12, 416.39, 416.8, 422.26, 430.21, 441.16, 422.0, 405.33, 393.63, 406.39, 412.9, 420.51, 426.12, 435.52, 436.3, 428.14, 415.43, 413.65, 416.0, 417.16, 388.59, 394.72, 384.24, 380.15, 380.67]}, "NVDA": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [180.12, 173.98, 171.67, 185.18, 189.81, 188.31, 189.82, 186.71, 182.59, 184.74, 187.75, 187.67, 189.59, 191.32, 192.62, 195.32, 184.66, 176.97, 182.26, 179.83, 182.82, 183.12, 177.6, 182.43, 184.54, 185.81, 182.93, 180.04, 183.01, 181.72, 180.19, 178.35, 172.5, 175.44, 175.0, 178.47, 171.04, 167.32, 164.98, 174.2, 175.55, 177.18, 177.43, 177.89, 181.87, 183.7, 188.41, 189.09, 196.28, 198.64, 198.12, 201.45, 201.82, 199.65, 202.26, 199.41, 208.03, 216.36, 212.92, 209.01, 199.34, 198.22, 198.25, 196.27, 207.59, 211.25, 214.95, 219.18, 220.52, 225.57, 235.47, 225.06, 222.06, 220.35, 223.21, 219.25, 215.08, 214.61, 212.35, 214.0, 210.89, 224.1, 222.56, 214.5, 218.66, 205.1, 208.64, 208.19, 200.42, 201.6], "volumes": [204019600, 207014100, 206312900, 231346200, 196387400, 136764800, 144192700, 189932500, 161888000, 162276900, 164749100, 126554500, 178422300, 171584800, 175123600, 250637100, 360807900, 311636500, 209095300, 178099400, 177731200, 198779700, 189021900, 177213600, 179118500, 145280400, 155762700, 160988400, 217307400, 182497800, 156683100, 170968500, 241323500, 182836300, 147667800, 162602100, 186152200, 196212700, 185627000, 226181300, 168132000, 143143200, 107564300, 132534900, 147732700, 116428500, 160459500, 133648200, 161307000, 185338400, 134012900, 160324400, 119381400, 107945300, 107501000, 113561800, 214134400, 187172400, 180275400, 123711800, 225239200, 128647000, 125368100, 113406600, 188362800, 168307900, 136421400, 160685800, 159176600, 150405400, 180782900, 180977600, 146280900, 140948200, 184201600, 203381800, 169275700, 187202600, 167601200, 143996000, 289410600, 212850700, 193362900, 160907000, 169022200, 219655500, 138372800, 180962500, 160502000, 13568085], "highs": [186.04, 179.36, 176.6, 186.77, 193.42, 192.25, 193.02, 193.37, 187.27, 186.92, 190.14, 188.2, 190.1, 193.71, 193.53, 197.39, 194.05, 182.37, 183.24, 180.68, 184.47, 183.84, 182.54, 182.69, 186.21, 187.4, 184.72, 185.87, 188.66, 185.18, 183.17, 179.77, 178.05, 178.16, 176.01, 181.01, 176.3, 170.77, 169.25, 174.42, 177.16, 177.28, 177.58, 178.02, 185.04, 183.87, 189.78, 189.44, 196.28, 200.17, 199.62, 201.47, 201.93, 202.51, 202.26, 203.59, 210.7, 216.58, 214.48, 212.47, 210.06, 202.76, 201.5, 200.01, 208.03, 213.95, 217.55, 222.04, 223.49, 227.57, 236.26, 231.23, 229.73, 224.22, 225.87, 227.14, 220.75, 217.93, 213.9, 215.27, 217.61, 224.61, 232.01, 222.56, 221.6, 214.87, 210.47, 211.4, 207.22, 202.88], "lows": [176.02, 171.7, 170.82, 174.39, 183.73, 187.89, 188.54, 186.28, 181.37, 178.96, 186.53, 185.43, 185.71, 189.35, 187.17, 193.55, 184.1, 176.17, 174.43, 176.7, 179.84, 177.66, 176.6, 175.35, 181.79, 184.24, 181.54, 179.73, 181.2, 181.47, 180.12, 175.59, 171.52, 174.56, 173.78, 176.64, 170.94, 166.82, 164.08, 166.77, 174.55, 171.17, 175.56, 173.46, 180.09, 180.41, 184.09, 185.52, 190.55, 195.51, 195.58, 199.04, 197.61, 198.77, 198.77, 196.99, 199.58, 207.14, 207.96, 207.34, 198.47, 196.89, 194.51, 195.8, 198.38, 206.26, 212.64, 213.64, 214.67, 221.31, 229.03, 223.98, 218.12, 217.66, 220.24, 217.68, 214.55, 211.75, 208.54, 210.97, 210.88, 215.45, 221.09, 214.26, 210.97, 204.33, 206.0, 199.34, 199.92, 201.08]}, "META": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [691.11, 668.42, 669.64, 660.89, 676.64, 670.15, 668.12, 649.25, 639.22, 638.74, 642.67, 644.23, 655.1, 636.7, 638.75, 653.13, 656.45, 647.63, 653.0, 654.52, 667.16, 660.0, 644.31, 646.84, 653.51, 654.3, 637.63, 613.18, 627.45, 622.66, 615.68, 606.7, 593.66, 604.06, 592.92, 594.89, 547.54, 525.72, 536.38, 572.13, 579.23, 574.46, 573.02, 575.05, 612.42, 628.39, 629.86, 634.53, 662.49, 671.58, 676.87, 688.55, 670.91, 668.84, 674.72, 659.15, 675.03, 678.62, 671.34, 669.12, 611.91, 608.75, 610.41, 604.96, 612.88, 616.81, 609.63, 598.86, 603.0, 616.63, 618.43, 614.23, 611.21, 602.61, 605.06, 607.38, 610.26, 612.34, 635.26, 635.29, 632.51, 600.47, 597.63, 622.98, 627.57, 593.0, 585.39, 584.59, 570.98, 561.76], "volumes": [13760700, 16882800, 17131800, 18159300, 14837500, 10455800, 14323800, 14960100, 12336400, 12674700, 14649200, 10035700, 14183500, 8605900, 10135600, 11330700, 10637700, 15703000, 9816100, 12263800, 10810100, 13341400, 13159400, 13489700, 9859300, 8977200, 11617500, 18957600, 15134900, 10348800, 11726300, 13247700, 21214900, 13638000, 10739700, 12585000, 35780100, 30133000, 22795200, 32898300, 23608100, 13518500, 9515700, 9580800, 32036600, 19012900, 13294800, 9538900, 17818000, 14952600, 9544800, 16283500, 12534000, 8660100, 9215600, 11667000, 13348300, 12805200, 10606800, 18947500, 52765000, 21404000, 16203900, 17171300, 19915500, 12307400, 13557000, 15940600, 11351600, 14634400, 10651200, 13272600, 13772400, 11749900, 11329700, 13476100, 11688600, 12234200, 23143600, 16772400, 19806500, 29138800, 18252000, 23020100, 21469200, 30091600, 19512400, 16977400, 16986900, 1384078], "highs": [716.39, 688.24, 680.92, 671.42, 682.73, 680.07, 678.69, 675.42, 650.87, 642.05, 644.45, 646.64, 662.78, 657.14, 640.56, 653.32, 660.43, 648.88, 659.38, 658.48, 672.19, 670.13, 648.91, 647.2, 659.74, 658.56, 652.94, 628.63, 634.75, 636.55, 622.65, 613.0, 603.96, 608.64, 601.0, 603.67, 583.0, 543.6, 539.55, 573.69, 592.55, 578.5, 582.79, 575.23, 629.95, 637.5, 638.58, 635.0, 666.26, 678.5, 677.58, 691.52, 683.38, 676.2, 678.38, 669.56, 680.67, 682.5, 678.18, 674.25, 620.85, 618.88, 614.0, 614.35, 619.95, 624.98, 616.77, 604.91, 603.75, 619.9, 623.73, 621.2, 615.59, 613.93, 608.0, 609.6, 614.81, 614.47, 638.5, 643.0, 634.5, 635.75, 608.88, 624.15, 642.4, 629.15, 592.0, 597.63, 591.32, 567.99], "lows": [685.82, 666.89, 652.94, 645.95, 658.22, 669.22, 656.54, 644.73, 634.03, 628.26, 627.61, 636.18, 638.23, 635.46, 628.44, 641.59, 646.95, 637.57, 633.96, 638.29, 657.11, 649.75, 635.57, 626.24, 648.44, 647.81, 636.36, 609.03, 623.1, 621.7, 614.61, 602.26, 587.25, 599.01, 591.0, 593.4, 543.35, 520.26, 528.54, 546.77, 573.82, 559.7, 572.0, 564.76, 591.83, 623.0, 624.33, 624.4, 639.37, 664.22, 667.75, 675.13, 668.0, 667.33, 669.75, 653.05, 653.84, 670.84, 665.63, 663.81, 600.0, 606.11, 602.75, 600.36, 598.1, 613.54, 606.06, 598.08, 592.6, 596.66, 615.0, 609.31, 603.69, 600.55, 597.81, 594.81, 606.95, 605.3, 609.0, 629.31, 623.35, 599.53, 596.68, 600.27, 622.43, 582.91, 579.22, 581.01, 570.6, 561.04]}, "JPM": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [313.25, 315.65, 308.58, 320.76, 320.46, 316.66, 309.24, 301.1, 301.01, 305.57, 307.21, 306.48, 309.21, 296.15, 295.79, 301.76, 304.57, 298.77, 296.04, 298.73, 297.87, 292.06, 288.01, 288.44, 287.26, 286.06, 281.45, 282.0, 284.7, 285.43, 286.27, 286.5, 285.1, 288.43, 290.91, 293.92, 290.17, 281.4, 282.33, 292.66, 293.88, 293.1, 295.45, 297.4, 307.97, 310.33, 309.87, 313.68, 311.12, 305.93, 309.95, 310.29, 316.99, 313.0, 313.02, 311.69, 308.28, 311.63, 311.45, 309.25, 313.23, 312.47, 307.65, 309.4, 314.9, 306.27, 302.1, 300.0, 304.88, 300.25, 299.91, 297.81, 300.73, 295.7, 301.98, 303.0, 306.38, 306.74, 299.28, 296.73, 299.31, 296.58, 300.96, 300.85, 310.89, 312.37, 311.11, 312.7, 309.14, 310.89], "volumes": [12688000, 9848800, 9388000, 17797400, 11477500, 9902200, 8703500, 13443400, 9114500, 8896800, 7209600, 6737700, 7792700, 12955400, 13554100, 8095500, 7007800, 18620800, 8508900, 10278200, 8055700, 12732500, 13496500, 12241100, 8344900, 10205000, 13760500, 9091200, 8149000, 8961200, 10057000, 9846700, 22436500, 11470800, 11092300, 12188200, 8669200, 9873300, 11734400, 12956900, 11267200, 6669300, 7142600, 7849100, 10590200, 6586600, 6069700, 8318200, 11455500, 9885800, 8208600, 11082400, 10772000, 7084300, 5545900, 6969700, 5215300, 7925300, 7398600, 8031800, 8865400, 6135400, 7338200, 6316800, 8629500, 8359600, 9464300, 9512000, 9498200, 7709500, 7364300, 8699300, 7546300, 8066900, 9327000, 7874400, 5973900, 7725400, 11779200, 9757700, 13969000, 7930000, 8296200, 7003900, 10345200, 9118800, 6827000, 11594600, 7415300, 377853], "highs": [314.64, 317.68, 314.4, 322.6, 324.74, 324.47, 323.62, 312.02, 302.74, 306.67, 310.69, 307.61, 309.42, 309.42, 298.22, 302.11, 307.44, 301.41, 298.45, 300.85, 299.47, 299.71, 288.51, 289.62, 291.26, 289.0, 282.43, 285.73, 287.8, 290.27, 287.94, 288.04, 289.23, 294.24, 293.98, 296.12, 293.49, 288.63, 285.79, 293.57, 297.2, 294.11, 296.83, 298.18, 311.26, 311.26, 310.35, 313.74, 314.32, 314.24, 309.95, 314.9, 317.13, 320.24, 315.15, 314.99, 311.15, 312.58, 315.45, 312.05, 314.1, 316.08, 310.65, 310.97, 316.26, 316.3, 308.99, 303.19, 306.06, 303.0, 303.75, 300.79, 301.26, 301.79, 302.93, 303.98, 307.45, 309.93, 305.9, 301.07, 299.88, 299.55, 302.07, 301.96, 312.91, 315.0, 316.3, 316.42, 314.75, 312.13], "lows": [307.53, 312.81, 303.98, 313.11, 318.48, 313.52, 307.16, 298.49, 295.01, 300.96, 305.66, 303.57, 304.12, 293.6, 289.9, 295.5, 302.09, 292.95, 291.72, 288.03, 294.31, 290.94, 282.27, 279.02, 285.72, 283.41, 277.68, 281.51, 283.16, 284.49, 283.67, 283.17, 283.82, 286.5, 283.92, 290.95, 289.25, 280.32, 280.89, 283.5, 291.42, 287.25, 293.2, 292.7, 305.33, 306.11, 306.72, 305.46, 308.87, 304.26, 305.2, 310.09, 310.37, 312.75, 311.94, 308.89, 307.89, 306.88, 311.17, 307.29, 306.57, 311.83, 306.51, 306.8, 311.35, 306.14, 300.5, 298.88, 295.55, 300.07, 298.81, 296.45, 297.22, 295.26, 293.67, 300.21, 303.84, 305.44, 295.75, 295.75, 295.2, 295.27, 295.27, 296.56, 304.44, 309.6, 310.78, 309.01, 309.03, 308.88]}, "V": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [327.57, 328.59, 327.77, 330.21, 324.24, 327.49, 328.56, 323.51, 313.43, 318.84, 319.64, 318.27, 320.29, 305.89, 306.58, 312.34, 316.04, 319.48, 319.85, 320.17, 319.81, 319.14, 316.7, 315.32, 313.78, 308.32, 305.87, 306.5, 309.47, 307.82, 298.4, 299.09, 301.0, 303.81, 303.13, 304.28, 304.9, 294.91, 298.92, 301.61, 297.89, 300.18, 302.7, 301.92, 308.32, 307.65, 303.73, 308.75, 310.73, 315.26, 314.45, 316.36, 313.29, 309.3, 310.65, 308.24, 308.78, 309.01, 308.66, 334.17, 329.16, 327.35, 326.17, 321.36, 318.14, 320.62, 318.13, 323.19, 326.42, 320.31, 322.52, 325.75, 332.64, 329.91, 330.75, 331.12, 328.88, 326.48, 327.61, 324.95, 326.36, 322.77, 317.32, 312.4, 320.18, 323.57, 319.67, 325.05, 322.96, 321.89], "volumes": [9081200, 8472300, 8339000, 7798800, 8513400, 5801800, 8264300, 9392600, 11653900, 8591700, 7091900, 5967600, 6831100, 13048000, 9120200, 7624200, 8725500, 12412900, 6674900, 5474300, 5257900, 8267200, 6439700, 8381500, 5271300, 6376700, 7514900, 4814100, 6401200, 6872200, 7191700, 6826400, 14398100, 7824500, 5375900, 6280900, 7652700, 9974400, 9330300, 10246900, 7707600, 4376000, 5501000, 4413900, 6879300, 4811500, 5190000, 6787200, 5571000, 4831400, 5695800, 8082300, 5506800, 6806900, 5666600, 7275000, 5616900, 6261500, 8839900, 16658600, 11241100, 6726100, 6712400, 5893200, 7808400, 7186100, 5950200, 9586200, 6235200, 7950400, 5277400, 6054500, 5305800, 12858100, 9422500, 7034500, 7462100, 8705100, 5917400, 8105400, 14104500, 10079300, 10125300, 8992800, 6981700, 7176300, 5582000, 6340400, 5780500, 288890], "highs": [334.41, 329.94, 336.2, 333.75, 331.45, 329.2, 330.36, 331.55, 325.8, 320.72, 321.61, 319.54, 321.68, 319.86, 308.63, 313.29, 318.76, 319.57, 321.93, 321.37, 325.1, 322.13, 317.03, 315.75, 316.47, 314.43, 310.31, 309.71, 310.49, 312.04, 307.3, 301.84, 302.29, 307.21, 305.41, 307.85, 307.23, 303.96, 300.06, 302.71, 304.42, 301.84, 303.79, 304.35, 310.44, 308.94, 308.36, 309.11, 311.47, 316.07, 317.34, 318.78, 316.89, 316.23, 310.72, 311.55, 309.34, 310.18, 313.31, 341.27, 331.81, 335.16, 329.11, 324.91, 323.91, 323.02, 320.41, 324.51, 328.91, 325.42, 323.33, 329.01, 333.43, 335.17, 331.66, 332.52, 333.43, 328.5, 331.46, 327.08, 331.67, 327.86, 323.5, 317.65, 324.76, 325.98, 323.92, 325.49, 326.9, 323.66], "lows": [327.51, 323.08, 327.46, 325.75, 322.29, 323.88, 325.74, 323.33, 312.17, 313.76, 316.06, 315.08, 317.16, 304.08, 302.45, 307.61, 313.29, 311.3, 313.95, 313.7, 319.14, 314.12, 311.65, 309.51, 310.81, 307.75, 305.39, 305.79, 306.74, 306.74, 297.88, 296.42, 298.39, 302.22, 300.0, 301.54, 302.37, 293.71, 295.28, 295.98, 293.28, 295.24, 298.84, 300.5, 307.06, 302.96, 302.88, 301.71, 306.85, 310.88, 313.92, 314.53, 311.7, 308.18, 307.42, 304.38, 303.87, 305.43, 308.1, 333.1, 327.4, 327.25, 324.73, 318.99, 317.34, 318.88, 315.51, 317.35, 324.2, 319.8, 320.25, 323.84, 323.77, 329.49, 326.82, 327.24, 328.82, 324.51, 325.66, 320.9, 325.35, 318.68, 313.39, 309.0, 316.7, 320.97, 318.43, 317.0, 320.18, 321.18]}, "JNJ": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [230.54, 231.9, 235.18, 237.36, 236.02, 235.73, 238.22, 241.87, 240.78, 240.66, 242.3, 244.2, 239.83, 243.14, 244.87, 243.77, 242.08, 247.01, 247.14, 245.34, 243.9, 238.26, 239.03, 241.2, 242.32, 241.6, 240.66, 240.14, 241.8, 236.75, 235.92, 236.24, 234.02, 234.07, 233.92, 238.56, 237.87, 239.08, 241.1, 243.04, 242.72, 241.65, 239.59, 237.05, 239.92, 239.93, 237.1, 236.6, 238.73, 237.31, 233.2, 232.84, 229.37, 224.87, 224.81, 229.33, 226.2, 224.05, 226.49, 226.05, 228.54, 225.89, 222.92, 224.26, 223.34, 221.24, 220.05, 220.16, 222.98, 229.1, 229.48, 225.41, 227.61, 228.68, 228.01, 230.4, 233.0, 230.18, 231.29, 230.8, 225.33, 223.51, 222.89, 223.24, 228.17, 232.77, 232.16, 237.0, 238.49, 240.37], "volumes": [9346600, 8641400, 10267500, 8274000, 9378500, 6723300, 6803900, 10254300, 13268500, 12703000, 8129700, 7553900, 13565800, 9622700, 7246300, 7698200, 7172600, 16428600, 9042400, 6178700, 5768000, 9375400, 7179800, 7844000, 7214100, 6933200, 7710200, 6415300, 7571500, 7281800, 6811500, 7511500, 17156600, 7313700, 9046200, 6456400, 5171400, 7617600, 7241300, 7554200, 6314600, 6878700, 4442400, 6241100, 8771100, 6216500, 7354500, 7663600, 10318700, 6463500, 8668900, 8946300, 7810500, 11681200, 9003400, 7097600, 6067500, 7897800, 7179800, 7071100, 8157200, 6863600, 8215200, 5556700, 7982300, 7269700, 5550600, 6223200, 8632500, 7464500, 6974400, 12167000, 10141600, 9677900, 7353800, 5239000, 5462300, 6619600, 5835500, 7193400, 13897700, 8041000, 5669000, 6507200, 7274800, 8034900, 7559800, 8354500, 8332500, 273359], "highs": [232.62, 233.24, 236.95, 238.3, 238.1, 237.86, 238.61, 243.65, 242.26, 241.81, 242.38, 244.25, 244.17, 244.1, 245.84, 245.84, 244.07, 247.52, 250.27, 246.46, 245.16, 241.61, 239.41, 242.69, 243.6, 242.3, 243.0, 244.19, 243.66, 242.74, 237.74, 237.89, 236.93, 236.95, 234.65, 240.08, 240.27, 241.29, 242.81, 243.93, 245.79, 245.8, 242.13, 239.4, 239.95, 242.8, 240.87, 237.03, 240.81, 239.05, 236.78, 234.19, 233.91, 228.38, 226.18, 230.07, 228.67, 226.61, 229.71, 227.4, 229.84, 228.46, 225.77, 225.23, 225.05, 223.49, 222.09, 222.0, 226.35, 229.48, 230.43, 230.81, 228.39, 229.53, 230.67, 230.56, 234.15, 233.24, 232.89, 231.87, 231.5, 224.44, 225.5, 224.93, 228.67, 235.22, 234.95, 237.71, 240.93, 240.99], "lows": [227.95, 230.38, 232.41, 235.37, 234.44, 235.27, 234.79, 237.05, 239.95, 239.22, 240.15, 241.59, 237.64, 239.94, 243.14, 242.33, 240.64, 241.11, 245.46, 242.96, 241.79, 234.58, 234.08, 238.67, 239.44, 239.98, 238.93, 240.12, 240.29, 235.86, 234.07, 234.96, 233.16, 232.91, 230.91, 234.38, 237.56, 237.76, 239.13, 241.26, 242.35, 240.49, 239.12, 234.66, 232.56, 239.16, 236.55, 233.84, 231.92, 235.4, 230.79, 230.71, 228.22, 223.42, 222.5, 225.73, 225.72, 223.07, 225.08, 223.57, 226.51, 225.72, 222.3, 223.61, 221.68, 219.37, 219.66, 219.11, 220.38, 224.15, 227.85, 225.15, 224.57, 226.74, 227.86, 226.05, 231.39, 229.08, 229.02, 229.73, 224.59, 220.84, 221.17, 222.0, 225.9, 229.0, 230.56, 230.41, 237.05, 239.53]}, "WMT": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [157.56, 156.56, 157.8, 158.35, 159.43, 161.9, 161.61, 160.68, 159.57, 158.56, 158.5, 158.96, 159.34, 160.43, 160.48, 162.39, 162.08, 165.68, 166.55, 165.44, 164.06, 164.73, 164.47, 165.44, 166.1, 166.04, 164.95, 163.0, 162.45, 163.6, 163.91, 162.32, 162.58, 163.11, 161.99, 162.23, 162.33, 160.89, 161.38, 162.14, 163.58, 165.0, 163.23, 162.04, 162.74, 163.44, 164.15, 169.32, 170.13, 171.72, 173.07, 174.01, 173.6, 174.7, 173.65, 173.36, 172.72, 172.87, 176.14, 173.56, 174.55, 172.35, 171.73, 173.27, 173.39, 171.94, 170.99, 171.96, 170.99, 171.32, 171.42, 170.56, 173.55, 174.46, 171.69, 171.99, 171.11, 172.32, 171.26, 171.14, 171.87, 173.1, 171.48, 171.05, 170.44, 169.58, 172.03, 172.62, 170.92, 172.22], "volumes": [13535078, 11935774, 23144439, 31220970, 24205297, 9273445, 8184790, 38134205, 17529971, 11681935, 14963441, 11689142, 31336263, 9990961, 8646804, 5647296, 8122951, 31844511, 5800101, 42655044, 48902446, 27655061, 27791342, 27015777, 28116992, 47907958, 47439798, 35555353, 13121757, 46971665, 41387984, 16820569, 45930951, 27479150, 39831079, 17431216, 21040922, 43971207, 13704813, 24921696, 34461504, 19497054, 16319247, 18913140, 25717501, 11851803, 18045697, 10742533, 29101438, 41181576, 35338208, 7825896, 43491224, 15427148, 9876872, 24397196, 36935646, 22498600, 20099203, 47462817, 21320131, 7887698, 17417420, 9031464, 25167958, 45912236, 27910282, 7887296, 41291014, 29733272, 6100500, 27371392, 35436427, 6961977, 28827142, 9032654, 39218900, 28277458, 11978140, 16748768, 18611312, 34718818, 41591531, 43382858, 46655138, 13379341, 48445065, 45133569, 49534701, 6912584], "highs": [159.01, 158.83, 158.12, 160.46, 161.62, 162.51, 163.06, 162.1, 160.49, 159.78, 159.55, 161.39, 161.39, 162.65, 162.44, 163.47, 163.45, 167.58, 167.6, 167.45, 165.58, 166.19, 166.46, 167.32, 167.58, 168.28, 166.07, 164.93, 164.36, 165.08, 165.71, 163.33, 164.65, 164.65, 163.36, 164.36, 163.61, 161.82, 162.24, 164.06, 164.59, 167.52, 163.84, 164.48, 164.47, 165.03, 165.52, 171.22, 171.81, 174.0, 174.86, 175.83, 175.15, 176.41, 175.55, 174.2, 173.75, 174.98, 177.99, 175.2, 176.31, 174.25, 173.17, 174.6, 175.23, 173.15, 172.91, 172.8, 173.23, 173.28, 173.26, 172.77, 176.15, 176.74, 172.46, 173.04, 172.5, 174.05, 173.24, 172.48, 173.68, 174.43, 172.88, 172.04, 171.67, 170.59, 173.25, 174.89, 172.15, 175.3], "lows": [156.19, 154.9, 155.71, 157.26, 157.77, 160.62, 159.42, 159.8, 158.24, 156.8, 156.17, 157.4, 158.02, 157.92, 159.58, 161.84, 160.25, 164.27, 165.39, 163.43, 162.3, 163.36, 163.45, 163.36, 164.12, 164.43, 162.39, 161.89, 161.57, 162.3, 162.3, 160.58, 161.07, 161.31, 160.98, 159.9, 160.75, 158.74, 159.6, 160.3, 161.67, 163.13, 161.28, 159.77, 161.02, 161.46, 162.55, 166.9, 168.78, 169.07, 171.36, 173.01, 171.8, 173.31, 171.48, 171.97, 171.23, 172.12, 174.61, 173.09, 173.63, 170.23, 169.61, 171.32, 172.16, 170.24, 169.28, 170.84, 168.51, 169.16, 169.82, 168.84, 171.7, 173.79, 170.1, 170.62, 169.91, 170.74, 168.63, 169.1, 170.44, 171.07, 169.04, 168.87, 168.7, 168.22, 169.95, 170.69, 168.75, 170.17]}, "DIS": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [100.88, 101.53, 101.46, 102.06, 102.15, 99.77, 98.66, 98.5, 97.09, 97.8, 99.62, 101.1, 100.85, 102.68, 102.88, 102.47, 101.73, 101.37, 100.91, 101.13, 101.33, 101.35, 101.89, 103.37, 104.56, 102.72, 99.63, 100.77, 99.14, 98.88, 97.51, 95.43, 96.07, 96.96, 96.3, 93.36, 92.76, 93.2, 91.57, 91.78, 91.78, 92.43, 92.57, 91.5, 92.84, 92.67, 92.65, 91.62, 91.15, 90.19, 90.02, 91.89, 90.4, 88.68, 90.27, 90.05, 89.34, 90.47, 89.82, 91.82, 92.58, 92.05, 94.47, 93.8, 94.65, 95.0, 96.5, 98.34, 98.38, 97.51, 98.06, 97.27, 99.66, 99.83, 99.41, 99.64, 98.05, 96.92, 98.34, 97.58, 96.37, 97.0, 98.4, 99.26, 100.47, 99.57, 97.89, 99.68, 99.31, 99.02], "volumes": [34723044, 34538176, 18580994, 10596526, 38075239, 8291070, 22463484, 39356387, 31276833, 40567580, 28612951, 43021655, 5147745, 8792824, 48674032, 38692118, 10250295, 42706355, 19401814, 44234412, 32148868, 10149534, 17312829, 8314344, 5049976, 49306168, 34571637, 17031301, 38326436, 23804536, 23589321, 36676806, 6947238, 36455141, 48338836, 35354748, 38218943, 11330034, 26586261, 20542211, 28809061, 34193726, 5045475, 37303854, 46634984, 25080580, 43950796, 8239254, 6099577, 31009905, 28260701, 28737188, 45786456, 17084335, 23380186, 29969138, 46828557, 6531064, 42966319, 47170229, 7076198, 12466511, 23246135, 16038932, 43553543, 25462320, 29437007, 6420858, 40303414, 21448425, 31610889, 26674015, 19579873, 13466685, 29257032, 18837264, 19749151, 15029840, 38517379, 35749806, 26223034, 43677396, 42649509, 28041214, 43184664, 5920114, 47544931, 20762512, 16918529, 46701479], "highs": [101.94, 102.68, 102.14, 103.51, 103.14, 100.77, 99.85, 99.55, 98.34, 98.86, 100.44, 102.22, 101.51, 103.74, 103.89, 103.43, 102.71, 101.81, 101.75, 102.17, 102.39, 102.05, 103.29, 104.13, 105.91, 103.88, 100.44, 102.31, 99.77, 100.14, 98.78, 96.2, 97.43, 97.85, 97.34, 94.36, 93.65, 94.36, 92.71, 92.22, 93.05, 92.89, 93.78, 92.73, 93.46, 93.48, 93.27, 92.48, 91.97, 91.31, 91.27, 93.2, 91.15, 89.51, 90.71, 90.73, 90.49, 91.81, 90.39, 92.58, 93.5, 93.05, 95.19, 94.85, 95.46, 95.94, 97.62, 99.32, 99.24, 98.45, 99.01, 98.14, 100.58, 101.31, 100.57, 100.55, 99.24, 97.8, 99.67, 98.66, 97.3, 98.1, 98.92, 99.92, 101.11, 100.61, 99.38, 101.35, 100.49, 100.16], "lows": [99.68, 100.15, 100.48, 101.18, 101.13, 98.59, 98.1, 98.19, 96.28, 97.18, 98.78, 100.13, 99.98, 101.21, 101.75, 101.35, 100.52, 100.7, 99.59, 100.14, 100.11, 100.66, 101.34, 102.08, 103.4, 101.97, 98.9, 99.42, 98.5, 97.4, 96.8, 94.3, 95.2, 95.81, 95.49, 92.47, 91.82, 92.55, 90.45, 91.01, 90.92, 91.78, 92.35, 90.64, 91.23, 91.52, 91.73, 90.78, 90.23, 89.14, 89.43, 90.67, 89.3, 87.6, 89.24, 89.14, 88.26, 89.4, 89.02, 91.06, 91.63, 90.7, 93.88, 93.27, 93.65, 94.03, 95.49, 97.28, 97.47, 96.1, 97.55, 96.54, 98.7, 99.33, 98.47, 98.15, 97.06, 95.89, 97.73, 96.78, 95.51, 96.12, 97.04, 98.11, 99.8, 98.5, 96.77, 98.35, 97.84, 98.33]}, "NFLX": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [954.59, 940.57, 940.45, 938.57, 960.03, 961.55, 973.58, 981.89, 1002.42, 999.13, 1027.85, 997.99, 1011.21, 998.45, 991.4, 1000.2, 1008.96, 1018.49, 997.83, 1020.06, 1006.67, 995.45, 1005.32, 1001.31, 1006.25, 974.51, 978.97, 982.47, 975.28, 945.69, 942.96, 942.71, 937.81, 912.61, 934.98, 926.34, 923.54, 891.02, 912.87, 906.78, 908.39, 924.07, 915.01, 928.61, 900.61, 908.35, 930.31, 922.52, 938.42, 964.88, 961.49, 956.92, 944.39, 937.48, 926.36, 914.23, 931.1, 920.4, 924.26, 925.07, 946.37, 939.54, 945.21, 956.78, 978.69, 971.41, 962.74, 947.81, 980.44, 1001.31, 1000.98, 1030.71, 1029.45, 1041.01, 1041.48, 1048.03, 1052.94, 1046.56, 1064.17, 1075.99, 1093.03, 1098.62, 1084.11, 1112.6, 1108.56, 1114.96, 1125.98, 1132.37, 1148.37, 1167.36], "volumes": [40284715, 14142693, 26807008, 36127915, 11389690, 45320606, 39306425, 20678986, 47414801, 45170352, 20234145, 17491356, 29090583, 38552405, 32740293, 18552664, 38872374, 25671672, 38891894, 25705423, 34710174, 47364813, 40985062, 43117599, 12463131, 7795126, 46169328, 44117064, 28176121, 35535317, 32883716, 14079860, 38399263, 44136698, 39456905, 49117798, 13507150, 6417158, 23613148, 35566254, 15032514, 39009865, 47033180, 23292770, 23361861, 48390347, 35788206, 41785218, 38432455, 26453319, 33616825, 25193619, 29416430, 29467331, 36499954, 48741634, 42175852, 32554951, 25720655, 20111500, 48838658, 18028847, 39806093, 33630348, 22891316, 12816184, 23286606, 47258657, 48036055, 44835760, 26247972, 14734409, 41382186, 9953799, 13351184, 34025773, 17612975, 42293901, 47197411, 27034602, 18856901, 48105220, 5420888, 13295953, 31528957, 35663820, 38744717, 24973915, 7211130, 22984955], "highs": [968.13, 944.2, 952.15, 945.94, 967.53, 970.45, 979.16, 993.01, 1013.01, 1009.92, 1040.87, 1012.5, 1020.22, 1009.86, 1002.18, 1011.33, 1020.24, 1033.53, 1006.43, 1025.59, 1014.63, 1007.67, 1015.45, 1009.92, 1013.06, 984.91, 990.66, 993.2, 984.29, 955.56, 952.78, 952.67, 943.86, 922.28, 943.1, 938.5, 933.14, 902.17, 921.17, 915.12, 921.54, 934.52, 922.2, 940.39, 908.17, 918.05, 944.74, 927.79, 947.31, 975.71, 973.31, 962.92, 949.49, 949.92, 933.62, 921.28, 944.74, 929.8, 933.71, 933.82, 952.36, 950.84, 955.82, 966.83, 988.14, 980.27, 975.0, 956.89, 990.06, 1012.92, 1011.61, 1046.1, 1034.3, 1052.35, 1049.69, 1055.55, 1062.02, 1057.2, 1075.13, 1081.85, 1102.19, 1110.53, 1092.1, 1120.0, 1112.14, 1123.89, 1133.35, 1140.35, 1158.92, 1176.93], "lows": [941.63, 928.57, 924.57, 929.54, 951.64, 948.31, 962.72, 968.29, 990.24, 995.45, 1016.41, 987.08, 1000.7, 988.86, 986.22, 987.57, 997.74, 1004.93, 992.45, 1008.31, 997.31, 985.07, 995.94, 989.66, 996.68, 967.84, 968.93, 973.28, 965.77, 945.27, 931.6, 934.17, 932.23, 900.96, 923.85, 917.99, 917.5, 881.64, 903.4, 895.19, 900.51, 911.51, 907.35, 923.07, 894.66, 899.44, 921.19, 912.39, 929.29, 952.4, 952.62, 953.08, 935.29, 933.75, 916.34, 902.19, 924.54, 907.28, 912.68, 912.47, 936.37, 932.94, 933.54, 949.0, 968.56, 962.2, 949.86, 936.26, 970.87, 997.16, 992.88, 1018.23, 1018.29, 1035.29, 1036.71, 1036.93, 1045.75, 1039.11, 1051.38, 1061.35, 1084.56, 1087.78, 1073.51, 1102.02, 1097.34, 1101.28, 1116.99, 1126.23, 1131.07, 1151.87]}, "PYPL": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [72.89, 73.24, 72.73, 73.57, 73.12, 73.44, 74.44, 75.57, 75.34, 75.72, 75.41, 77.51, 78.17, 78.23, 78.49, 78.84, 79.21, 78.99, 78.64, 78.5, 77.52, 78.13, 77.43, 76.53, 76.51, 76.39, 76.59, 76.11, 75.77, 76.34, 76.87, 77.36, 77.38, 77.52, 77.71, 77.14, 78.39, 79.54, 80.23, 79.85, 80.32, 81.18, 80.08, 81.58, 80.03, 80.64, 81.93, 81.82, 81.68, 82.27, 83.96, 83.69, 82.97, 82.57, 81.17, 81.96, 81.49, 81.3, 82.11, 81.76, 82.44, 81.49, 82.35, 82.65, 82.56, 82.67, 81.5, 81.59, 81.46, 80.33, 79.73, 79.61, 79.07, 76.99, 77.9, 77.77, 75.84, 77.64, 78.7, 78.39, 77.66, 77.99, 78.16, 78.62, 77.89, 78.83, 78.41, 78.99, 78.3, 80.6], "volumes": [7740855, 48434665, 42304654, 6380188, 16516163, 12530577, 24837681, 28500216, 12770032, 37304358, 7818767, 44418481, 14850941, 13958825, 10531052, 11321001, 19235345, 32294649, 22201406, 28520787, 35825017, 35249071, 42027128, 40675109, 37023414, 33388813, 35117728, 15404915, 46078564, 30072135, 17350251, 23881633, 27226820, 22675844, 42315486, 7396716, 37121887, 15944125, 31235458, 32509277, 48288689, 31167499, 7057244, 19842498, 7707929, 19240440, 49117789, 42826945, 25115885, 47567192, 30079474, 49188812, 12738667, 40858742, 37096726, 5976264, 17482177, 37507324, 17869365, 46878312, 12299243, 42482526, 16354091, 27573102, 34585537, 45085855, 43739788, 41020281, 7933865, 28444267, 12587145, 13970922, 11147454, 12907288, 17229793, 5145693, 40204166, 17076798, 14299397, 22662837, 20244854, 17881730, 18542914, 29840217, 47647864, 20276157, 48775540, 9379845, 12150265, 6703728], "highs": [73.54, 73.85, 73.55, 74.26, 73.68, 73.96, 75.51, 76.06, 76.14, 76.71, 76.41, 78.14, 78.9, 78.92, 78.92, 79.75, 80.01, 80.13, 79.24, 79.55, 78.56, 78.92, 77.7, 77.17, 77.68, 77.22, 77.52, 76.85, 76.48, 76.68, 77.82, 78.38, 77.93, 78.25, 78.41, 78.01, 79.05, 80.56, 81.05, 80.04, 81.23, 82.23, 80.61, 82.5, 81.27, 81.48, 83.03, 82.53, 82.49, 83.05, 84.7, 84.49, 83.39, 83.32, 82.31, 82.55, 82.05, 82.13, 82.96, 82.67, 83.23, 82.33, 83.09, 83.16, 83.37, 83.68, 82.45, 81.98, 82.33, 80.92, 80.86, 80.48, 80.07, 77.77, 78.67, 78.9, 76.82, 78.44, 79.44, 78.77, 78.51, 78.75, 79.07, 79.61, 78.96, 79.7, 78.95, 79.27, 78.88, 81.73], "lows": [71.99, 72.22, 71.78, 73.17, 72.45, 73.03, 73.43, 74.91, 74.6, 74.85, 74.03, 76.67, 77.44, 77.74, 77.37, 78.09, 78.02, 77.94, 77.97, 78.05, 76.68, 77.49, 76.65, 75.52, 76.12, 75.57, 75.65, 75.16, 75.32, 75.48, 75.82, 76.51, 76.63, 76.48, 77.09, 76.72, 77.66, 78.62, 79.18, 78.92, 79.31, 80.11, 79.36, 80.8, 78.92, 80.13, 81.01, 81.18, 80.59, 81.46, 83.12, 82.42, 82.41, 81.69, 80.4, 81.01, 80.21, 80.63, 81.58, 81.14, 81.67, 80.66, 81.5, 81.38, 81.34, 81.52, 80.07, 80.58, 80.37, 79.33, 78.78, 78.72, 78.37, 76.51, 77.15, 76.86, 75.07, 77.11, 77.95, 77.66, 76.9, 77.1, 77.21, 77.95, 76.88, 77.77, 77.55, 78.05, 77.28, 80.06]}, "INTC": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [21.47, 21.59, 21.28, 21.35, 21.0, 20.92, 21.22, 21.45, 21.45, 21.16, 21.35, 21.35, 20.66, 20.89, 20.87, 21.22, 20.9, 19.98, 20.06, 20.14, 19.66, 19.39, 20.15, 20.06, 20.26, 20.07, 19.49, 19.44, 19.36, 19.25, 19.22, 19.28, 19.24, 18.9, 19.02, 18.51, 17.98, 18.16, 18.29, 18.27, 17.91, 17.73, 17.67, 17.27, 17.09, 17.24, 17.59, 17.48, 17.66, 17.19, 17.35, 17.15, 17.22, 17.16, 17.48, 17.26, 17.41, 17.34, 17.3, 17.25, 17.04, 17.03, 17.02, 17.07, 17.09, 17.28, 17.5, 17.24, 17.45, 17.16, 17.29, 17.44, 16.98, 17.0, 16.88, 16.7, 17.01, 16.86, 16.66, 16.68, 16.84, 16.8, 17.07, 17.2, 16.68, 16.55, 16.42, 16.52, 15.92, 16.5], "volumes": [19765065, 49792350, 41402843, 25121659, 14445112, 21300930, 40998581, 45484790, 40769101, 29273337, 20807704, 34754903, 34309935, 49603078, 31352995, 7933361, 38976087, 19010010, 5799717, 44201501, 19584766, 22699022, 33572953, 47734083, 46428124, 16689720, 39748160, 26838570, 37352109, 19700938, 40058761, 23555066, 28463485, 22313104, 20601315, 11971631, 18322772, 34978764, 23980104, 32025546, 17513349, 24329408, 15922181, 6724620, 43724151, 9830165, 11566692, 22135278, 12248730, 49898291, 7077645, 39955903, 26557113, 40270980, 9952505, 9100321, 34324351, 38534918, 40652143, 44649993, 5037361, 20547216, 24676061, 46701268, 8463227, 41012288, 40316288, 16960096, 38554469, 20378456, 33783001, 30787355, 25181374, 22480861, 29908847, 14694535, 39148407, 20562820, 42537495, 7282373, 12527872, 41104984, 14240832, 24169951, 46058793, 45868585, 27195842, 14750576, 18283643, 27773738], "highs": [21.76, 21.77, 21.41, 21.61, 21.29, 21.29, 21.36, 21.71, 21.64, 21.42, 21.47, 21.48, 20.82, 21.1, 21.04, 21.48, 21.17, 20.22, 20.36, 20.36, 19.79, 19.66, 20.31, 20.31, 20.56, 20.3, 19.6, 19.58, 19.63, 19.43, 19.41, 19.52, 19.47, 19.1, 19.2, 18.68, 18.21, 18.38, 18.46, 18.51, 18.09, 17.87, 17.8, 17.39, 17.25, 17.48, 17.72, 17.67, 17.81, 17.35, 17.45, 17.31, 17.39, 17.36, 17.66, 17.37, 17.64, 17.52, 17.48, 17.42, 17.19, 17.22, 17.21, 17.15, 17.23, 17.44, 17.69, 17.47, 17.58, 17.3, 17.44, 17.57, 17.13, 17.2, 17.0, 16.89, 17.1, 17.0, 16.81, 16.93, 16.99, 16.86, 17.14, 17.37, 16.87, 16.73, 16.59, 16.75, 16.06, 16.71], "lows": [21.34, 21.47, 21.12, 21.18, 20.74, 20.75, 21.06, 21.28, 21.17, 20.95, 21.14, 21.14, 20.37, 20.72, 20.58, 21.0, 20.7, 19.63, 19.92, 19.96, 19.54, 19.14, 19.84, 19.76, 19.98, 19.88, 19.32, 19.34, 19.05, 19.03, 19.05, 19.01, 19.1, 18.69, 18.84, 18.29, 17.8, 18.06, 18.1, 18.03, 17.74, 17.52, 17.54, 17.1, 16.95, 17.03, 17.41, 17.27, 17.43, 16.99, 17.16, 17.03, 17.05, 17.02, 17.32, 17.11, 17.29, 17.27, 17.16, 17.07, 16.94, 16.86, 16.75, 16.85, 16.83, 17.08, 17.26, 17.1, 17.31, 17.12, 17.06, 17.19, 16.84, 16.84, 16.75, 16.51, 16.79, 16.78, 16.48, 16.53, 16.66, 16.61, 16.91, 17.03, 16.52, 16.34, 16.23, 16.35, 15.83, 16.35]}, "AMD": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [87.39, 86.03, 87.31, 84.45, 85.47, 83.83, 85.78, 86.06, 87.1, 87.26, 84.59, 83.32, 84.37, 84.66, 86.51, 87.18, 85.71, 84.52, 84.71, 81.29, 83.81, 84.51, 86.43, 84.04, 85.98, 89.54, 87.47, 88.73, 88.77, 86.37, 87.17, 88.52, 87.61, 89.5, 86.89, 84.62, 84.86, 84.93, 83.88, 85.14, 85.99, 87.37, 87.21, 88.2, 87.53, 90.86, 89.58, 93.07, 93.17, 90.93, 93.23, 93.48, 94.96, 97.11, 97.75, 96.75, 98.5, 98.54, 99.81, 96.05, 96.86, 95.8, 98.73, 99.88, 100.35, 101.28, 99.51, 102.5, 106.29, 107.09, 110.24, 109.16, 107.65, 107.77, 108.66, 107.94, 109.03, 109.68, 107.77, 108.82, 110.57, 110.96, 113.33, 110.92, 111.9, 109.61, 107.48, 106.31, 104.56, 103.57], "volumes": [10868518, 47120736, 6589291, 22203708, 41509659, 40861668, 48126127, 8224400, 20745940, 10653278, 39018155, 26915933, 32282635, 22463979, 29362507, 45653744, 9590585, 17258491, 17043146, 23100236, 43473927, 45921673, 13890111, 49010951, 9477375, 42259027, 6844040, 7006811, 12977848, 23211852, 32073134, 29110043, 22482530, 8889453, 47815229, 35312065, 8957874, 25355903, 39736632, 43329651, 48333570, 46618168, 36259822, 25425554, 6431041, 43580196, 45516543, 11142453, 12289165, 22049883, 25230618, 13123445, 48972162, 48167333, 27475454, 34067672, 37216367, 14779110, 22117742, 22993949, 44241885, 37354651, 18776030, 39419576, 39972569, 36070869, 37719252, 14368140, 39077229, 34281160, 10868590, 25274388, 16532766, 31076730, 45206901, 29919381, 27166027, 22191615, 48949558, 12175173, 10884724, 26226329, 12251204, 36133927, 30614605, 37185790, 15550121, 35156915, 36374900, 16190124], "highs": [88.4, 86.84, 87.89, 85.09, 86.66, 84.71, 86.49, 87.05, 87.76, 88.53, 85.78, 84.04, 85.05, 84.84, 86.99, 87.7, 86.6, 85.28, 85.22, 82.03, 84.77, 85.49, 86.8, 84.85, 86.48, 90.68, 88.55, 89.38, 89.45, 87.11, 87.45, 89.5, 88.41, 90.66, 87.47, 85.31, 85.32, 85.53, 84.42, 86.25, 86.67, 88.27, 87.98, 88.74, 88.36, 91.93, 90.15, 94.23, 93.86, 91.7, 94.31, 94.23, 95.92, 97.99, 98.76, 97.02, 98.95, 99.71, 101.12, 96.75, 97.76, 96.84, 99.92, 100.27, 101.09, 102.19, 100.72, 104.3, 107.28, 107.7, 111.47, 110.68, 108.76, 108.55, 110.06, 109.23, 109.78, 110.9, 109.17, 110.29, 111.65, 111.95, 114.88, 111.62, 113.16, 110.25, 108.89, 107.29, 106.0, 104.76], "lows": [86.46, 85.35, 86.34, 83.58, 84.38, 82.8, 84.91, 85.43, 86.4, 86.54, 83.82, 82.42, 83.35, 83.82, 85.64, 86.27, 84.98, 83.91, 84.31, 80.64, 82.85, 83.84, 85.63, 83.08, 84.99, 88.93, 86.33, 87.54, 88.18, 85.72, 85.99, 87.68, 87.31, 88.98, 86.09, 84.07, 84.12, 84.07, 82.67, 84.37, 84.86, 86.12, 85.96, 87.24, 87.17, 89.82, 88.4, 92.16, 91.75, 89.78, 92.14, 92.24, 93.92, 96.87, 96.91, 95.43, 97.76, 97.62, 99.12, 94.58, 95.41, 95.09, 97.7, 99.09, 99.17, 100.11, 98.28, 101.38, 104.29, 106.34, 109.7, 108.2, 107.08, 107.17, 107.9, 107.16, 108.25, 108.41, 106.85, 107.79, 109.17, 110.1, 112.28, 109.68, 111.43, 109.3, 106.29, 105.09, 102.87, 102.49]}, "CRM": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [254.35, 261.0, 268.34, 266.25, 268.43, 275.11, 272.37, 273.29, 276.93, 269.83, 272.81, 269.03, 269.75, 273.85, 265.53, 268.31, 275.57, 273.72, 275.84, 280.72, 275.02, 277.8, 281.58, 283.98, 284.36, 280.74, 285.92, 286.11, 282.82, 281.71, 283.12, 277.49, 277.61, 276.16, 281.06, 274.35, 277.77, 282.99, 276.37, 270.32, 276.72, 273.55, 284.83, 278.28, 278.95, 278.92, 278.22, 279.96, 281.92, 281.36, 277.73, 281.59, 283.96, 284.44, 286.71, 289.65, 286.85, 289.01, 287.0, 290.06, 289.4, 291.76, 290.18, 292.75, 289.11, 289.3, 293.08, 294.92, 295.72, 302.79, 306.91, 310.4, 313.13, 316.4, 323.35, 321.67, 325.98, 327.56, 326.0, 325.64, 326.64, 323.07, 326.78, 326.41, 326.84, 332.72, 333.35, 340.22, 337.97, 333.25], "volumes": [25064239, 12519270, 36496649, 6904400, 9122758, 6847669, 26305382, 49750787, 34630242, 28116594, 17027950, 9213720, 5476684, 28196817, 30868180, 23686319, 23874432, 17651747, 39804465, 37753651, 40007279, 38482580, 36807018, 44744243, 11149620, 49944918, 29235442, 22950506, 5965730, 42255783, 41750707, 36614514, 43493545, 28748719, 19516676, 43021875, 13838312, 22828423, 36361162, 21914255, 46243886, 45145148, 23704340, 27447539, 36066006, 37029232, 18266341, 43884654, 44860295, 33425478, 38875777, 5866525, 5447564, 38243197, 17076502, 14885820, 15980068, 48214675, 14687580, 49357198, 35367254, 12290985, 32255938, 21805220, 5524252, 49656300, 41891399, 17160853, 30642868, 23171905, 20743208, 6028464, 44331066, 31796012, 45734528, 24889427, 38476308, 15633508, 9881178, 35255278, 26518458, 16612037, 15714924, 29570283, 37062546, 19160636, 24533457, 19137408, 10567768, 43428442], "highs": [256.71, 263.95, 272.04, 269.26, 270.64, 278.33, 274.56, 276.25, 278.66, 272.55, 276.51, 271.48, 273.34, 279.13, 268.16, 271.49, 278.72, 276.64, 279.25, 283.32, 277.23, 279.31, 284.1, 287.59, 286.4, 283.76, 288.68, 288.44, 284.08, 285.68, 286.39, 282.48, 281.28, 280.04, 282.39, 275.63, 280.58, 284.85, 278.57, 275.07, 280.48, 275.51, 285.66, 280.21, 281.27, 281.44, 279.94, 283.71, 284.13, 284.72, 280.55, 285.2, 286.6, 286.5, 289.06, 292.04, 291.5, 291.97, 289.87, 293.73, 292.29, 295.66, 292.76, 295.27, 291.15, 293.8, 295.94, 296.83, 298.85, 305.23, 309.62, 313.8, 317.69, 319.66, 325.9, 324.4, 329.88, 328.91, 328.24, 329.11, 328.23, 326.0, 329.58, 330.54, 329.86, 337.23, 336.76, 345.43, 339.94, 338.2], "lows": [253.45, 258.04, 265.87, 262.48, 264.82, 273.13, 269.17, 270.06, 273.73, 266.81, 269.56, 265.12, 267.5, 271.86, 262.25, 267.14, 272.27, 270.59, 275.02, 278.45, 270.97, 276.24, 278.58, 282.0, 282.12, 276.32, 282.96, 282.8, 280.09, 280.18, 281.3, 273.73, 274.71, 274.04, 278.27, 271.06, 274.61, 280.81, 274.91, 267.95, 273.04, 270.11, 281.63, 275.64, 276.59, 276.26, 274.79, 276.31, 279.32, 276.4, 274.88, 279.07, 279.86, 283.33, 283.43, 286.82, 282.74, 285.59, 284.01, 286.58, 287.42, 288.0, 288.45, 289.51, 286.19, 287.94, 290.08, 291.72, 293.34, 300.68, 303.39, 306.96, 309.79, 313.23, 320.67, 316.26, 323.01, 325.14, 322.69, 322.56, 323.68, 318.02, 324.62, 323.11, 324.61, 329.94, 328.28, 336.53, 334.32, 330.86]}, "BA": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [148.02, 148.47, 146.68, 143.26, 146.05, 146.36, 149.34, 147.81, 148.53, 149.88, 149.61, 147.48, 147.11, 148.05, 148.94, 148.95, 150.31, 151.6, 150.83, 148.57, 148.86, 147.77, 148.0, 150.02, 150.69, 152.67, 151.15, 152.82, 155.42, 155.53, 159.2, 157.86, 156.87, 157.91, 158.01, 156.86, 157.85, 158.43, 157.51, 157.83, 159.05, 158.1, 158.93, 157.58, 156.53, 158.3, 159.29, 156.33, 155.76, 156.54, 156.77, 157.76, 157.96, 157.77, 157.53, 159.27, 160.4, 161.06, 161.22, 160.36, 159.88, 161.61, 163.2, 162.16, 162.34, 163.17, 163.89, 164.61, 162.8, 160.92, 162.83, 165.33, 162.91, 162.88, 164.23, 160.67, 158.97, 158.84, 157.91, 158.25, 160.61, 159.27, 159.36, 158.83, 159.06, 159.09, 163.35, 165.82, 163.24, 161.79], "volumes": [41203198, 37360984, 16565475, 47660503, 18088862, 39794937, 31550182, 43083532, 27557321, 10116191, 29177167, 35372881, 6392775, 24335145, 24174647, 46585482, 35700544, 34494973, 31239356, 23628043, 34623800, 15572251, 38756089, 48090768, 12753759, 47739591, 42038197, 24939111, 41689642, 21907991, 41735049, 32570798, 38780838, 42284710, 32853272, 8917563, 26201009, 14844090, 14200952, 31911058, 14849069, 9031660, 18408129, 36981044, 37174364, 17023450, 10694696, 13280974, 29462139, 36124126, 10067579, 24933946, 37410937, 7129708, 41659813, 40658147, 26182515, 7636594, 28789052, 41853680, 44286988, 21538600, 38816760, 31490863, 29237745, 47094561, 9512781, 6876213, 32797690, 37251216, 7546946, 17247905, 26088295, 14412220, 39321345, 15406873, 15864648, 28849043, 9203028, 48389916, 6738746, 43748517, 31077355, 23764168, 8093606, 45440509, 10769764, 40406607, 23962212, 33035403], "highs": [150.19, 149.88, 148.25, 144.54, 148.0, 148.2, 150.74, 150.05, 150.1, 150.72, 151.15, 149.19, 148.52, 149.34, 151.21, 149.91, 150.56, 153.86, 151.78, 149.92, 150.18, 149.79, 150.12, 150.94, 152.81, 154.81, 152.67, 154.77, 157.45, 156.97, 160.72, 159.72, 157.67, 159.32, 159.02, 159.1, 159.25, 160.14, 158.99, 159.27, 160.74, 159.33, 160.43, 159.06, 157.9, 160.07, 160.67, 158.65, 157.61, 157.47, 158.6, 159.01, 159.6, 159.0, 158.06, 160.85, 161.31, 162.88, 162.92, 161.67, 162.36, 162.62, 164.53, 163.24, 164.96, 165.46, 164.83, 165.85, 164.05, 162.27, 163.95, 166.68, 165.03, 165.46, 165.11, 161.77, 160.66, 159.67, 159.6, 160.09, 162.56, 161.1, 160.7, 160.33, 160.09, 160.9, 165.77, 167.71, 164.53, 163.89], "lows": [146.0, 147.1, 145.3, 140.83, 144.17, 145.19, 148.12, 146.21, 146.7, 147.59, 148.84, 145.69, 145.24, 146.92, 147.61, 148.19, 149.03, 149.98, 148.6, 146.33, 147.83, 145.65, 147.38, 148.78, 149.32, 151.03, 149.59, 151.12, 153.95, 153.53, 157.28, 156.42, 154.91, 155.35, 156.75, 154.5, 156.55, 156.17, 156.2, 155.89, 157.37, 157.36, 156.43, 156.42, 155.57, 157.02, 156.49, 155.35, 154.12, 155.5, 155.65, 156.94, 156.23, 156.27, 156.49, 157.26, 158.32, 159.26, 159.04, 158.92, 158.13, 160.16, 162.31, 160.43, 160.64, 161.55, 162.07, 162.26, 161.28, 159.78, 161.33, 163.74, 160.8, 161.2, 163.15, 158.67, 157.07, 157.2, 155.88, 156.14, 159.19, 158.1, 157.77, 156.99, 157.52, 157.97, 161.64, 165.18, 161.76, 159.76]}, "XOM": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [135.45, 136.38, 136.16, 135.1, 135.65, 136.53, 136.88, 138.0, 138.13, 137.4, 138.42, 137.33, 135.96, 137.4, 136.98, 139.06, 140.15, 139.63, 140.26, 143.5, 144.49, 145.27, 144.51, 146.94, 148.71, 147.94, 150.48, 150.72, 149.6, 148.81, 150.0, 148.9, 147.44, 146.88, 146.51, 145.64, 145.06, 146.27, 146.63, 145.96, 145.42, 145.26, 145.18, 145.1, 146.27, 146.54, 146.86, 148.77, 151.32, 149.67, 147.57, 147.12, 148.18, 148.69, 150.13, 149.61, 147.01, 145.23, 145.99, 147.4, 144.91, 146.77, 147.4, 147.33, 146.51, 148.64, 149.86, 150.54, 149.57, 151.77, 151.83, 152.25, 152.37, 151.33, 151.79, 152.76, 152.17, 152.5, 152.6, 153.87, 153.48, 153.81, 154.43, 154.0, 152.87, 151.98, 152.55, 152.25, 151.92, 152.77], "volumes": [38777512, 37845991, 42103983, 11898199, 27394780, 41654018, 41028268, 12285315, 34089137, 24541697, 7567604, 42089486, 45600095, 18143868, 47741417, 37084096, 16057765, 16986978, 27776626, 8360966, 45355628, 12577676, 8498352, 23307904, 47975580, 8281401, 46423085, 20746479, 47780809, 32696396, 23894563, 16955400, 43362253, 29378023, 17422754, 31508102, 25771170, 21820801, 27235982, 26273928, 11717998, 15413949, 33869862, 36833806, 15089617, 20553687, 5927510, 17916875, 22215508, 12043135, 22533917, 29522881, 35699744, 30924163, 6361349, 46315286, 23389996, 49834175, 11275178, 22140332, 39984775, 21237708, 7472512, 35214342, 11618991, 44445146, 17445774, 39142131, 39319229, 34344255, 18082873, 10899128, 8858223, 16575895, 22025506, 20095979, 13043364, 34632222, 25583717, 35448009, 41173621, 11358234, 37870633, 42058611, 14267214, 6098168, 32481199, 14625589, 41183911, 15651186], "highs": [136.26, 137.03, 137.97, 136.72, 137.29, 138.01, 138.47, 139.26, 139.66, 138.42, 139.67, 139.96, 137.33, 137.96, 138.18, 140.01, 141.62, 140.66, 141.57, 144.62, 146.02, 146.45, 146.11, 149.27, 149.68, 149.74, 150.88, 152.12, 151.2, 149.96, 150.7, 150.37, 149.59, 148.28, 148.22, 147.59, 147.58, 147.28, 147.68, 147.3, 147.14, 145.7, 146.91, 146.61, 147.5, 148.19, 148.72, 150.72, 152.84, 151.31, 149.17, 149.13, 149.83, 150.47, 152.03, 151.99, 148.23, 147.39, 148.53, 148.65, 146.26, 148.05, 149.17, 147.98, 147.76, 150.0, 151.2, 151.88, 150.84, 153.64, 153.59, 154.55, 154.25, 152.35, 153.23, 154.16, 153.8, 154.53, 154.21, 155.5, 155.02, 155.72, 155.71, 154.86, 154.7, 153.67, 154.69, 152.66, 153.39, 154.34], "lows": [134.0, 134.31, 134.92, 133.25, 134.25, 135.45, 134.44, 136.08, 136.65, 135.71, 137.49, 136.39, 134.15, 136.02, 135.67, 137.79, 138.69, 138.34, 139.71, 141.46, 143.1, 143.02, 143.82, 146.25, 147.34, 146.03, 149.53, 149.78, 147.94, 147.46, 148.26, 147.54, 145.8, 144.8, 145.58, 143.66, 144.35, 144.54, 144.54, 144.73, 143.68, 144.02, 143.47, 144.63, 144.73, 144.9, 144.8, 146.87, 149.88, 148.05, 146.73, 144.92, 146.39, 148.04, 148.51, 147.97, 145.89, 143.74, 144.91, 146.55, 143.73, 145.23, 145.52, 145.82, 144.63, 146.86, 148.83, 148.74, 147.77, 149.46, 150.12, 151.29, 151.1, 150.66, 150.04, 150.47, 151.74, 150.2, 150.84, 152.83, 151.82, 152.75, 152.68, 152.43, 151.19, 150.88, 151.38, 150.49, 150.63, 151.17]}, "PFE": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [24.48, 24.91, 25.09, 25.12, 25.13, 25.19, 25.14, 25.17, 25.26, 25.12, 24.79, 24.38, 24.55, 24.24, 24.32, 24.1, 23.88, 23.74, 23.77, 23.53, 23.41, 23.4, 23.17, 23.44, 23.11, 23.07, 23.31, 23.06, 23.03, 23.06, 22.91, 22.89, 22.99, 22.9, 23.04, 23.11, 23.0, 23.21, 23.07, 23.22, 23.09, 23.03, 22.99, 23.06, 22.61, 22.69, 22.67, 22.72, 22.81, 22.88, 22.51, 22.32, 22.38, 22.41, 22.27, 22.4, 22.35, 22.51, 22.72, 22.77, 22.87, 22.76, 22.92, 22.96, 22.9, 22.68, 22.58, 22.38, 22.52, 22.74, 22.9, 23.36, 23.27, 23.38, 23.16, 23.12, 22.84, 22.95, 22.88, 22.5, 22.38, 22.7, 22.77, 22.91, 22.93, 22.9, 22.9, 22.94, 22.74, 22.87], "volumes": [31403979, 22831820, 37625103, 40965629, 7094716, 45507554, 16378747, 36956892, 47757150, 5876876, 31883826, 7145696, 46779143, 24923133, 26769704, 49949680, 11774760, 23350879, 24882789, 18951190, 33002956, 16838036, 43151861, 37549414, 23560534, 16753201, 10664109, 12875728, 9229911, 13450292, 16963833, 15250942, 39092321, 6697458, 41439151, 36086805, 29653449, 31364103, 31841508, 40033094, 28773017, 47363471, 38290525, 13378756, 30835208, 16354047, 47945526, 41352427, 35252839, 23861036, 39307364, 31618127, 37103466, 8811646, 28585963, 28488136, 38306944, 14722594, 13977451, 32325971, 23819052, 29331894, 36035337, 27609786, 31469199, 39775813, 7845929, 7806299, 31032379, 11641404, 18552878, 28062385, 28441871, 24865516, 39651310, 37039296, 44009241, 33455673, 8684695, 39916493, 43582166, 12285930, 12526805, 21117987, 9751770, 29013751, 25373414, 10477042, 11660973, 19140178], "highs": [24.82, 25.06, 25.33, 25.3, 25.38, 25.44, 25.43, 25.3, 25.46, 25.44, 25.08, 24.44, 24.82, 24.4, 24.52, 24.32, 24.23, 23.9, 23.91, 23.79, 23.64, 23.72, 23.38, 23.76, 23.35, 23.34, 23.65, 23.28, 23.34, 23.25, 23.15, 23.02, 23.19, 23.06, 23.36, 23.46, 23.21, 23.39, 23.21, 23.47, 23.28, 23.22, 23.34, 23.27, 22.88, 22.92, 22.81, 22.82, 23.07, 23.23, 22.76, 22.59, 22.54, 22.7, 22.56, 22.58, 22.61, 22.61, 23.0, 22.96, 23.02, 23.01, 23.03, 23.21, 23.05, 22.81, 22.81, 22.6, 22.84, 22.88, 23.22, 23.51, 23.57, 23.69, 23.41, 23.3, 22.97, 23.04, 23.24, 22.71, 22.53, 22.85, 23.01, 23.11, 23.03, 23.18, 23.15, 23.29, 23.04, 22.89], "lows": [24.17, 24.66, 24.81, 24.84, 24.97, 24.85, 25.02, 24.86, 24.99, 24.89, 24.51, 24.1, 24.4, 23.89, 24.08, 23.69, 23.58, 23.5, 23.58, 23.3, 23.16, 23.06, 22.86, 23.17, 22.76, 22.98, 23.04, 22.74, 22.77, 22.92, 22.58, 22.61, 22.74, 22.67, 22.67, 22.85, 22.79, 23.03, 22.78, 22.92, 22.85, 22.84, 22.67, 22.89, 22.25, 22.52, 22.53, 22.57, 22.66, 22.67, 22.32, 22.03, 22.1, 22.2, 21.84, 22.19, 22.13, 22.37, 22.5, 22.52, 22.72, 22.56, 22.67, 22.76, 22.72, 22.4, 22.45, 22.23, 22.28, 22.45, 22.65, 23.14, 23.06, 23.08, 22.87, 22.88, 22.64, 22.71, 22.7, 22.29, 22.19, 22.48, 22.58, 22.65, 22.65, 22.69, 22.72, 22.66, 22.5, 22.67]}, "KO": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [61.78, 62.18, 62.05, 61.98, 61.99, 62.26, 61.93, 61.7, 61.89, 61.27, 61.26, 60.97, 60.61, 60.03, 60.31, 60.37, 60.14, 60.08, 59.7, 59.51, 59.45, 59.47, 59.62, 58.98, 59.13, 58.53, 58.68, 58.62, 59.01, 58.77, 59.06, 58.65, 58.69, 57.99, 58.3, 58.91, 58.67, 58.72, 58.88, 58.34, 58.09, 57.81, 58.66, 59.03, 58.96, 59.25, 59.33, 59.54, 59.17, 59.67, 59.4, 59.15, 59.37, 59.5, 59.51, 59.82, 59.41, 60.08, 59.9, 59.88, 60.55, 60.3, 60.68, 60.61, 60.31, 60.18, 60.39, 60.76, 60.85, 60.28, 60.51, 60.47, 60.07, 60.21, 60.62, 60.63, 60.97, 61.15, 61.33, 61.22, 61.53, 61.88, 62.18, 62.07, 62.44, 62.59, 62.23, 62.1, 61.91, 61.18], "volumes": [32251269, 5957217, 45348466, 25703080, 23123006, 11058435, 21373901, 13289348, 7519128, 30695078, 45750734, 6394682, 39158418, 28634442, 24114643, 47994614, 37572301, 5897465, 47979365, 47807505, 37328192, 23488679, 31872832, 38059796, 49044668, 16512635, 18790042, 11485041, 42966219, 39357083, 18924080, 9667423, 16952672, 6224233, 32919420, 9347320, 20631489, 5706757, 33965662, 13050379, 7867893, 14133979, 45368274, 34185739, 7390785, 35431882, 9011179, 37825956, 23004666, 29883071, 11480247, 41078488, 36423273, 19517667, 47179464, 5046475, 19582970, 43958061, 5999044, 32273248, 20603780, 34119055, 38019070, 42857380, 17789220, 45727836, 32500933, 25897332, 18004753, 42253279, 5380457, 27668334, 11741150, 46219517, 16301559, 49741365, 14931274, 25220635, 11670264, 45349036, 32935514, 5067258, 18692051, 43597775, 7162790, 25802347, 31996828, 35809373, 37157814, 12194608], "highs": [62.43, 62.67, 62.61, 62.76, 62.38, 63.0, 62.82, 62.37, 62.75, 61.63, 61.54, 61.63, 61.11, 60.78, 60.86, 61.0, 60.75, 60.7, 60.2, 59.86, 60.0, 60.33, 60.11, 59.47, 59.75, 58.91, 59.45, 59.01, 59.55, 59.81, 59.44, 59.5, 59.3, 58.61, 58.74, 59.64, 59.19, 59.11, 59.73, 58.86, 58.34, 58.34, 59.39, 59.74, 59.44, 59.66, 59.68, 60.13, 59.79, 60.39, 59.97, 59.71, 59.91, 60.12, 60.08, 60.59, 60.06, 60.7, 60.49, 60.31, 61.16, 60.79, 61.35, 61.18, 61.21, 60.55, 60.43, 61.42, 61.34, 60.91, 60.89, 61.42, 60.61, 60.68, 61.57, 61.39, 61.84, 61.73, 61.95, 61.73, 62.01, 62.57, 62.73, 63.1, 63.22, 63.57, 62.44, 63.07, 62.08, 61.56], "lows": [60.92, 61.79, 61.37, 61.27, 61.52, 61.36, 61.36, 61.0, 61.37, 60.87, 60.48, 60.29, 59.96, 59.48, 59.64, 59.54, 59.66, 59.38, 59.06, 58.95, 59.15, 58.88, 58.9, 58.34, 58.79, 57.72, 57.81, 58.05, 58.01, 58.33, 58.69, 58.24, 58.06, 57.71, 57.77, 57.8, 58.35, 58.23, 58.48, 57.81, 57.57, 57.35, 58.1, 58.33, 58.13, 58.7, 58.73, 58.87, 58.8, 59.1, 58.9, 58.39, 58.46, 59.04, 58.69, 59.48, 58.78, 59.43, 59.57, 59.43, 60.12, 59.94, 60.56, 60.04, 59.72, 59.59, 59.64, 60.51, 60.31, 59.21, 59.75, 59.7, 59.66, 59.64, 60.43, 59.92, 60.11, 60.8, 60.93, 60.62, 60.89, 61.36, 61.71, 61.6, 61.83, 61.86, 61.62, 61.5, 61.61, 60.41]}, "NKE": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [92.07, 93.81, 94.2, 94.52, 94.09, 94.91, 97.02, 97.11, 96.89, 96.82, 96.51, 96.52, 95.94, 95.1, 95.09, 95.18, 94.93, 96.33, 96.74, 97.48, 98.24, 98.35, 98.58, 97.74, 98.39, 98.08, 97.46, 98.75, 97.45, 99.15, 100.8, 100.59, 102.41, 101.51, 102.54, 102.56, 100.74, 100.11, 99.95, 100.74, 100.27, 100.01, 100.56, 101.06, 100.98, 100.69, 101.65, 101.34, 100.15, 99.77, 100.33, 100.19, 99.7, 98.46, 98.33, 98.56, 97.59, 97.41, 96.36, 96.25, 97.93, 98.11, 96.58, 96.91, 98.2, 96.86, 95.86, 96.12, 96.05, 97.23, 97.06, 97.87, 99.39, 98.54, 99.29, 98.9, 96.75, 97.22, 97.81, 96.32, 95.89, 95.31, 96.09, 94.62, 94.73, 92.55, 92.91, 93.04, 92.57, 93.92], "volumes": [26147859, 47237359, 40995386, 5371879, 16344646, 40102676, 20038181, 9914962, 38246350, 14870917, 43931255, 5299519, 31915501, 31744522, 31742087, 7774274, 17426803, 23270556, 25606644, 34714946, 11897088, 9131029, 39614817, 18105713, 41324640, 25053250, 9085123, 33894991, 34019400, 46800743, 38405747, 37577745, 39162959, 5057942, 24932219, 37263677, 45992419, 5638466, 27711310, 43136544, 47580502, 20565954, 36323820, 31516479, 28101456, 41076401, 30729977, 5798086, 5542118, 47352461, 22343929, 28801527, 33913195, 8778055, 43148904, 41134561, 48754743, 27275612, 8521140, 20984305, 7941937, 26308164, 21424682, 47317964, 46604657, 16705613, 15086873, 9940881, 21019069, 32628627, 49485921, 37521286, 39218825, 16685326, 19960464, 14821274, 43304212, 7414430, 42539249, 39901240, 15893955, 44520936, 20516602, 8278395, 43239056, 5067824, 16377341, 42920239, 7453843, 25568856], "highs": [92.97, 95.03, 95.14, 95.73, 94.85, 95.71, 97.7, 97.95, 98.15, 97.53, 96.81, 97.37, 96.56, 95.91, 96.65, 95.88, 96.06, 97.27, 97.82, 98.3, 99.56, 99.46, 99.7, 98.75, 99.75, 99.22, 98.54, 99.93, 97.91, 100.2, 101.79, 101.94, 103.22, 102.59, 104.15, 103.58, 101.34, 101.77, 100.73, 101.43, 100.97, 101.23, 101.96, 102.61, 102.0, 101.39, 102.49, 102.37, 101.15, 101.16, 100.93, 100.85, 100.6, 99.56, 99.18, 99.4, 98.91, 98.52, 97.04, 97.06, 99.06, 98.72, 97.69, 97.78, 99.29, 97.86, 96.5, 96.9, 97.42, 98.89, 97.52, 99.16, 100.47, 100.14, 100.12, 100.16, 97.63, 98.56, 99.47, 97.34, 96.52, 96.66, 97.22, 95.68, 96.13, 93.16, 93.64, 94.14, 93.3, 94.77], "lows": [91.02, 92.65, 93.13, 93.09, 93.61, 93.91, 96.17, 96.28, 95.49, 96.03, 95.3, 95.86, 94.69, 94.16, 94.22, 94.67, 94.06, 95.57, 95.27, 96.49, 97.43, 97.56, 97.99, 96.32, 97.04, 97.12, 95.85, 97.76, 96.16, 97.99, 99.97, 99.52, 101.27, 100.89, 101.42, 101.19, 99.94, 99.18, 99.28, 99.88, 99.39, 98.54, 99.65, 100.21, 100.0, 100.19, 101.35, 100.75, 99.06, 98.77, 99.06, 99.64, 98.76, 97.95, 97.27, 97.99, 96.68, 96.38, 95.51, 95.94, 96.46, 97.28, 96.08, 95.72, 96.98, 95.98, 94.46, 95.37, 95.03, 96.1, 95.65, 97.47, 97.71, 97.21, 98.17, 98.15, 96.04, 96.16, 96.69, 95.25, 94.89, 94.23, 95.76, 93.75, 94.18, 91.64, 91.62, 92.36, 91.85, 93.22]}, "IBM": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [220.6, 221.1, 223.04, 223.93, 222.48, 223.45, 221.98, 223.45, 223.82, 223.87, 223.2, 224.48, 224.25, 221.3, 218.68, 216.77, 217.98, 219.32, 219.84, 220.35, 222.61, 223.17, 224.19, 224.2, 223.5, 223.08, 226.33, 224.64, 225.15, 222.8, 221.87, 223.1, 220.31, 221.73, 224.96, 225.56, 227.58, 228.0, 229.16, 229.91, 229.11, 228.18, 230.1, 230.05, 229.85, 229.61, 230.12, 228.24, 227.98, 228.49, 226.48, 226.84, 225.44, 225.95, 229.42, 229.25, 227.54, 227.94, 228.73, 227.25, 224.56, 223.12, 223.06, 222.38, 224.08, 224.92, 225.1, 222.39, 223.4, 226.53, 227.93, 226.9, 226.71, 227.46, 229.71, 228.6, 227.88, 227.83, 227.64, 228.93, 229.38, 227.17, 226.15, 225.18, 221.74, 223.21, 223.43, 222.61, 224.05, 224.54], "volumes": [29190192, 43117326, 14471717, 17981906, 16045107, 15870322, 47952641, 32398914, 36269101, 27605045, 11072664, 19003683, 23700597, 6230384, 24957019, 32756581, 15174495, 9422898, 47795299, 21123498, 17417781, 22626493, 7317910, 22834561, 14008265, 43211397, 24973319, 8046734, 28080940, 34502044, 21064958, 5716123, 43637845, 20346657, 45662816, 36868302, 11987142, 12418839, 16180633, 33068873, 35841422, 6810890, 43818622, 7351892, 21513127, 13781053, 29363749, 43628686, 7106916, 32449644, 41940429, 42630506, 26998932, 22959840, 11429954, 15265003, 21914774, 9888922, 27394658, 45130655, 31500350, 33186453, 19595207, 47198263, 47581490, 7626961, 30772443, 36479754, 47624907, 32273663, 42104385, 26858427, 16840771, 21235436, 9189036, 19146670, 39637836, 19922527, 34649095, 35237934, 37848174, 8445924, 30994268, 33584612, 29978725, 42401052, 30655678, 45286763, 33401412, 20428903], "highs": [223.22, 222.86, 225.27, 224.97, 225.05, 225.53, 225.46, 225.92, 225.47, 225.37, 225.88, 227.93, 227.5, 222.7, 221.0, 219.67, 219.28, 222.2, 221.58, 222.41, 225.02, 226.12, 227.46, 226.22, 225.41, 224.95, 229.12, 227.55, 228.01, 225.21, 224.34, 225.18, 222.42, 224.52, 227.39, 227.49, 230.61, 229.86, 231.55, 231.35, 230.76, 230.47, 231.92, 232.19, 232.98, 231.82, 233.05, 229.99, 230.63, 230.09, 228.58, 229.5, 227.7, 228.85, 232.17, 231.33, 230.7, 230.52, 230.85, 229.62, 226.86, 225.48, 225.2, 224.85, 226.85, 227.45, 227.62, 224.55, 225.04, 228.03, 229.72, 228.89, 230.12, 230.59, 231.59, 231.19, 230.11, 230.27, 229.55, 232.76, 232.95, 229.24, 228.0, 228.05, 223.15, 226.0, 225.75, 223.88, 226.18, 226.35], "lows": [218.87, 217.96, 221.0, 221.34, 219.62, 221.8, 219.48, 220.85, 222.62, 221.41, 221.21, 221.14, 221.43, 218.79, 217.83, 214.31, 216.3, 216.55, 217.75, 218.49, 220.68, 221.19, 222.85, 222.77, 221.49, 219.81, 223.58, 221.85, 222.09, 220.38, 219.96, 221.14, 218.65, 218.98, 223.34, 221.89, 225.92, 224.88, 226.02, 227.18, 225.71, 226.03, 227.71, 227.6, 227.14, 228.56, 227.89, 225.37, 225.95, 224.87, 224.13, 224.22, 222.13, 223.61, 226.07, 226.55, 224.87, 226.27, 225.68, 225.39, 222.44, 220.04, 221.08, 219.92, 221.88, 222.68, 222.95, 220.86, 220.8, 223.84, 226.05, 224.94, 223.82, 225.37, 227.34, 226.91, 225.64, 226.15, 225.78, 227.17, 226.49, 225.8, 223.7, 223.08, 218.59, 220.45, 222.03, 220.76, 221.82, 222.67]}, "CSCO": {"dates": ["2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11"], "prices": [46.69, 46.51, 46.52, 46.05, 45.58, 45.58, 45.29, 45.78, 45.59, 45.22, 45.83, 46.01, 47.03, 46.31, 46.39, 46.58, 46.59, 46.46, 46.93, 47.11, 46.49, 46.17, 45.75, 45.71, 46.06, 45.92, 45.84, 45.48, 45.76, 46.22, 46.22, 46.81, 46.61, 46.1, 46.4, 46.37, 46.16, 46.19, 45.61, 44.98, 45.02, 45.18, 45.69, 46.02, 46.26, 46.74, 46.93, 46.8, 47.15, 47.49, 47.49, 47.04, 46.38, 46.7, 46.88, 47.12, 47.46, 47.12, 46.42, 46.62, 47.07, 47.21, 46.66, 46.75, 46.34, 45.77, 45.78, 45.84, 45.81, 45.97, 45.69, 45.72, 45.55, 45.46, 45.57, 45.96, 46.07, 46.31, 46.32, 46.5, 46.89, 47.61, 48.07, 48.06, 48.51, 48.72, 48.49, 48.72, 48.28, 48.51], "volumes": [28306078, 35039992, 5207588, 14176884, 26711303, 12030629, 41592063, 5543737, 34117443, 29839403, 46145665, 43398322, 31949155, 28964438, 22623788, 14071911, 12885639, 9557199, 42981241, 17197393, 25544128, 25478525, 33249965, 46101731, 42887818, 41530321, 5089359, 5827159, 24503201, 5014787, 29059618, 47322894, 18742977, 21921591, 5098782, 26287112, 5792500, 32897304, 23993330, 43285764, 33114153, 26634671, 8539429, 39254840, 19586433, 48254097, 5484188, 32918260, 9078324, 18108671, 44311943, 41613476, 39565168, 7868719, 11410532, 25410307, 44644832, 5468117, 32887173, 32530784, 20296343, 27139901, 13787203, 8124545, 44782476, 46923693, 16041584, 38690495, 23728358, 46258218, 5617801, 13679111, 11408516, 31656918, 46795105, 37514926, 33002575, 43751043, 28649915, 34126555, 8917291, 11892859, 21089675, 32478587, 27566255, 22700943, 48792245, 32337899, 14015553, 30782550], "highs": [46.93, 46.91, 46.95, 46.49, 46.02, 45.72, 45.85, 46.37, 46.09, 45.51, 46.34, 46.47, 47.56, 46.99, 46.83, 47.07, 46.94, 47.06, 47.5, 47.62, 46.8, 46.54, 45.95, 46.07, 46.62, 46.44, 46.32, 46.14, 46.26, 46.61, 46.58, 47.24, 47.01, 46.69, 46.92, 46.79, 46.58, 46.75, 46.21, 45.18, 45.45, 45.65, 46.23, 46.5, 46.78, 47.17, 47.28, 47.38, 47.74, 48.06, 48.08, 47.37, 46.77, 47.32, 47.4, 47.6, 47.89, 47.77, 46.64, 47.13, 47.53, 47.51, 47.35, 46.84, 46.82, 46.3, 46.1, 46.34, 46.24, 46.57, 46.63, 46.23, 46.09, 45.79, 46.05, 46.37, 46.64, 46.57, 46.63, 47.13, 47.39, 48.27, 48.61, 48.61, 48.95, 49.18, 49.12, 49.18, 48.94, 48.98], "lows": [46.12, 46.18, 45.83, 45.42, 45.28, 44.92, 44.82, 45.14, 45.11, 44.79, 45.41, 45.89, 46.42, 45.95, 45.8, 45.88, 46.21, 46.09, 46.32, 46.71, 45.84, 45.8, 45.09, 45.29, 45.55, 45.33, 45.31, 44.88, 45.51, 45.82, 45.74, 46.45, 46.01, 45.71, 46.04, 45.77, 45.84, 45.87, 45.09, 44.35, 44.55, 44.95, 45.14, 45.65, 45.65, 46.33, 46.3, 46.39, 46.78, 47.29, 47.11, 46.55, 45.9, 46.14, 46.24, 46.64, 46.97, 46.49, 45.93, 46.28, 46.68, 47.04, 46.32, 46.52, 45.83, 45.15, 45.45, 45.51, 45.22, 45.58, 45.2, 45.17, 45.19, 45.1, 45.18, 45.71, 45.54, 45.76, 45.84, 45.85, 46.46, 47.04, 47.52, 47.69, 47.85, 48.22, 47.87, 48.42, 47.78, 48.09]}};
+
+let selectedTicker = 'AAPL';
+let mainChart = null;
+let currentSort = 'pct_change';
+let sortDir = -1;
+let currentFilter = 'all';
+
+function init() {
+    renderTickerBar();
+    renderTable();
+    renderDetails('AAPL');
+    renderPrediction('AAPL');
+    renderHeatmap();
+    initChart('AAPL');
+    updateHeroStats();
+    setupEventListeners();
+    startLiveSimulation();
+}
+
+function renderTickerBar() {
+    const bar = document.getElementById('tickerBar');
+    const items = [...stockData, ...stockData];
+    bar.innerHTML = '<div class="ticker-scroll">' + items.map(s => {
+        const isUp = s.pct_change >= 0;
+        return `<span class="ticker-item">
+            <span class="sym">${s.ticker}</span>
+            <span class="price">$${s.price.toFixed(2)}</span>
+            <span class="${isUp ? 'chg-up' : 'chg-down'}">${isUp ? '+' : ''}${s.pct_change.toFixed(2)}%</span>
+            <span class="sep">|</span>
+        </span>`;
+    }).join('') + '</div>';
+}
+
+function getFilteredData() {
+    let data = [...stockData];
+    if (currentFilter !== 'all') {
+        data = data.filter(s => s.sector.includes(currentFilter) || 
+            (currentFilter === 'Consumer' && (s.sector.includes('Consumer') || s.sector.includes('Communication'))));
+    }
+    const search = document.getElementById('searchBox').value.toLowerCase();
+    if (search) {
+        data = data.filter(s => s.ticker.toLowerCase().includes(search) || s.name.toLowerCase().includes(search));
+    }
+    data.sort((a, b) => {
+        if (currentSort === 'ticker') return sortDir * a.ticker.localeCompare(b.ticker);
+        return sortDir * (b[currentSort] - a[currentSort]);
+    });
+    return data;
+}
+
+function renderTable() {
+    const tbody = document.getElementById('stockTableBody');
+    const data = getFilteredData();
+    tbody.innerHTML = data.map(s => {
+        const isUp = s.pct_change >= 0;
+        const predUp = s.pred_change_5d >= 0;
+        const confColor = s.confidence > 70 ? '#3fb950' : s.confidence > 50 ? '#d29922' : '#8b949e';
+        return `<tr class="${s.ticker === selectedTicker ? 'selected' : ''}" onclick="selectStock('${s.ticker}')">
+            <td>
+                <div class="sym-cell">${s.ticker}</div>
+                <div class="name-cell">${s.name}</div>
+            </td>
+            <td class="price-cell">$${s.price.toFixed(2)}</td>
+            <td class="${isUp ? 'chg-up' : 'chg-down'}">${isUp ? '+' : ''}${s.change.toFixed(2)}</td>
+            <td class="${isUp ? 'pct-up' : 'pct-down'}">${isUp ? '+' : ''}${s.pct_change.toFixed(2)}%</td>
+            <td class="vol-cell">${(s.volume/1000000).toFixed(1)}M</td>
+            <td class="rsi-cell">${s.rsi.toFixed(1)}</td>
+            <td><span class="signal-badge signal-${s.signal.toLowerCase()}">${s.signal}</span></td>
+            <td>
+                ${s.confidence.toFixed(1)}%
+                <div class="conf-bar"><div class="conf-fill" style="width:${s.confidence}%;background:${confColor}"></div></div>
+            </td>
+            <td class="${predUp ? 'pct-up' : 'pct-down'}">${predUp ? '+' : ''}${s.pred_change_5d.toFixed(2)}%</td>
+        </tr>`;
+    }).join('');
+}
+
+function selectStock(ticker) {
+    selectedTicker = ticker;
+    renderTable();
+    renderDetails(ticker);
+    renderPrediction(ticker);
+    initChart(ticker);
+}
+
+function renderDetails(ticker) {
+    const s = stockData.find(x => x.ticker === ticker);
+    if (!s) return;
+    document.getElementById('chartTicker').textContent = ticker;
+    document.getElementById('chartName').textContent = s.name;
+    document.getElementById('chartPrice').textContent = '$' + s.price.toFixed(2);
+    const chgEl = document.getElementById('chartChange');
+    chgEl.textContent = (s.pct_change >= 0 ? '+' : '') + s.pct_change.toFixed(2) + '%';
+    chgEl.className = 'change ' + (s.pct_change >= 0 ? 'chg-up' : 'chg-down');
+
+    const items = [
+        { label: 'Open', val: '$' + s.open.toFixed(2), sub: 'Prev: $' + s.prev_close.toFixed(2) },
+        { label: 'High', val: '$' + s.high.toFixed(2), sub: 'Low: $' + s.low.toFixed(2) },
+        { label: '52W High', val: '$' + s.high_52w.toFixed(2), sub: '52W Low: $' + s.low_52w.toFixed(2) },
+        { label: 'Volume', val: (s.volume/1000000).toFixed(1) + 'M', sub: 'Avg: ' + (s.avg_volume/1000000).toFixed(1) + 'M' },
+        { label: 'SMA 20', val: '$' + s.sma20.toFixed(2), sub: s.price > s.sma20 ? 'Above' : 'Below' },
+        { label: 'SMA 50', val: '$' + s.sma50.toFixed(2), sub: s.price > s.sma50 ? 'Above' : 'Below' },
+        { label: 'RSI (14)', val: s.rsi.toFixed(1), sub: s.rsi > 70 ? 'Overbought' : s.rsi < 30 ? 'Oversold' : 'Neutral' },
+        { label: 'Volatility', val: s.volatility.toFixed(1) + '%', sub: 'Annualized' },
+    ];
+    document.getElementById('detailsGrid').innerHTML = items.map(item => `
+        <div class="detail-box">
+            <div class="label">${item.label}</div>
+            <div class="value">${item.val}</div>
+            <div class="sub">${item.sub}</div>
+        </div>
+    `).join('');
+}
+
+function renderPrediction(ticker) {
+    const s = stockData.find(x => x.ticker === ticker);
+    if (!s) return;
+    const signalEl = document.getElementById('predSignal');
+    signalEl.textContent = s.signal;
+    signalEl.className = 'pred-signal ' + s.signal.toLowerCase();
+    document.getElementById('predConfidence').textContent = s.confidence.toFixed(1) + '%';
+
+    const reasons = {
+        'BUY': `Strong upward trend detected. RSI at ${s.rsi.toFixed(1)} indicates momentum building. MACD showing bullish crossover. Price above both SMA 20 and SMA 50.`,
+        'SELL': `Downward momentum detected. RSI at ${s.rsi.toFixed(1)} suggests weakening strength. MACD bearish crossover signal. Consider taking profits or hedging position.`,
+        'HOLD': `Mixed signals detected. RSI at ${s.rsi.toFixed(1)} is in neutral territory. Wait for clearer directional confirmation before entering new position.`
+    };
+    document.getElementById('predReason').textContent = reasons[s.signal];
+
+    const predUp = s.pred_change_5d >= 0;
+    document.getElementById('predGrid').innerHTML = `
+        <div class="pred-box">
+            <div class="label">Current</div>
+            <div class="value">$${s.price.toFixed(2)}</div>
+        </div>
+        <div class="pred-box">
+            <div class="label">1 Day Pred</div>
+            <div class="value ${s.pred_1d > s.price ? 'up' : 'down'}">$${s.pred_1d.toFixed(2)}</div>
+        </div>
+        <div class="pred-box">
+            <div class="label">5 Day Pred</div>
+            <div class="value ${predUp ? 'up' : 'down'}">$${s.pred_5d.toFixed(2)}</div>
+        </div>
+        <div class="pred-box">
+            <div class="label">5D Change</div>
+            <div class="value ${predUp ? 'up' : 'down'}">${predUp ? '+' : ''}${s.pred_change_5d.toFixed(2)}%</div>
+        </div>
+        <div class="pred-box">
+            <div class="label">BB Upper</div>
+            <div class="value">$${s.bb_upper.toFixed(2)}</div>
+        </div>
+        <div class="pred-box">
+            <div class="label">BB Lower</div>
+            <div class="value">$${s.bb_lower.toFixed(2)}</div>
+        </div>
+    `;
+}
+
+function renderHeatmap() {
+    const grid = document.getElementById('heatmapGrid');
+    const maxPct = Math.max(...stockData.map(s => Math.abs(s.pct_change)));
+    grid.innerHTML = stockData.map(s => {
+        const intensity = Math.abs(s.pct_change) / maxPct;
+        const isUp = s.pct_change >= 0;
+        const r = isUp ? Math.round(16 + intensity * 100) : Math.round(127 + intensity * 112);
+        const g = isUp ? Math.round(185 - intensity * 50) : Math.round(29 + intensity * 20);
+        const b = isUp ? Math.round(129 - intensity * 50) : Math.round(29 + intensity * 20);
+        return `<div class="heatmap-cell" style="background:rgb(${r},${g},${b});color:white;" onclick="selectStock('${s.ticker}')" title="${s.name}">
+            <span class="h-sym">${s.ticker}</span>
+            <span class="h-pct">${s.pct_change > 0 ? '+' : ''}${s.pct_change.toFixed(1)}%</span>
+        </div>`;
+    }).join('');
+}
+
+function initChart(ticker) {
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    const data = chartData[ticker];
+    if (!data) return;
+    const s = stockData.find(x => x.ticker === ticker);
+    const color = s.pct_change >= 0 ? '#3fb950' : '#f85149';
+
+    if (mainChart) mainChart.destroy();
+    mainChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.dates,
+            datasets: [{
+                label: 'Price',
+                data: data.prices,
+                borderColor: color,
+                backgroundColor: color + '15',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 0,
+                pointHoverRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#161b22',
+                    titleColor: '#c9d1d9',
+                    bodyColor: '#c9d1d9',
+                    borderColor: '#30363d',
+                    borderWidth: 1,
+                    callbacks: {
+                        label: (ctx) => 'Price: $' + ctx.parsed.y.toFixed(2)
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { color: '#21262d', drawBorder: false },
+                    ticks: { color: '#484f58', maxTicksLimit: 6, font: { size: 10 } }
+                },
+                y: {
+                    grid: { color: '#21262d', drawBorder: false },
+                    ticks: { color: '#484f58', font: { size: 10 } }
+                }
+            }
+        }
+    });
+}
+
+function updateHeroStats() {
+    const gainers = stockData.filter(s => s.pct_change > 0).length;
+    const losers = stockData.filter(s => s.pct_change < 0).length;
+    const buys = stockData.filter(s => s.signal === 'BUY').length;
+    document.getElementById('heroStocks').textContent = stockData.length;
+    document.getElementById('heroGainers').textContent = gainers;
+    document.getElementById('heroLosers').textContent = losers;
+    document.getElementById('heroBuy').textContent = buys;
+}
+
+function sortTable(col) {
+    if (currentSort === col) sortDir *= -1;
+    else { currentSort = col; sortDir = -1; }
+    renderTable();
+}
+
+function setupEventListeners() {
+    document.getElementById('searchBox').addEventListener('input', renderTable);
+    document.getElementById('filterSelect').addEventListener('change', (e) => {
+        currentFilter = e.target.value;
+        renderTable();
+    });
+    document.querySelectorAll('.chart-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+        });
+    });
+}
+
+function startLiveSimulation() {
+    setInterval(() => {
+        stockData.forEach(s => {
+            const move = (Math.random() - 0.5) * 0.15;
+            s.price += move;
+            s.change += move;
+            s.pct_change = (s.change / s.prev_close) * 100;
+        });
+        renderTickerBar();
+        renderTable();
+        renderHeatmap();
+        updateHeroStats();
+        if (selectedTicker) {
+            const s = stockData.find(x => x.ticker === selectedTicker);
+            if (s) {
+                renderDetails(selectedTicker);
+                renderPrediction(selectedTicker);
+            }
+        }
+    }, 5000);
+}
+
+init();
+</script>
+</body>
+</html>
